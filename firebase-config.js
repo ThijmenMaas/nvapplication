@@ -12,7 +12,8 @@ window.NV_FIREBASE = {
   storageBucket: "nv-planner-f2f30.firebasestorage.app",
   messagingSenderId: "1027242821605",
   appId: "1:1027242821605:web:4d6c46788fe1d3a08f110c",
-
+  appCheckKey: "6Lck8k4uAAAAAJvmN47iyEHZpWg2CUP7iITs-6Ro" ,
+    
   // Wie is wie: na het inloggen staat "Ik ben" dan vanzelf goed.
   // Gebruik kleine letters voor de e-mailadressen.
   users: {
