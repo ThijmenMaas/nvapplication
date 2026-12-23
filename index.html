@@ -814,7 +814,7 @@ function mailModel(j){
     S.push({h:(k++)+'. Regie',list})}
   const nameCount={};allSt.forEach(o=>{const nm=rawName(j,o.st);nameCount[nm]=(nameCount[nm]||0)+1});
   const pg2=allSt.map(({st,i})=>{const nm=rawName(j,st);return {label:nm.toLocaleUpperCase('nl-NL')+(nameCount[nm]>1&&dayTxt(i)?' ('+dayTxt(i)+')':''),items:st.cams.filter(c=>!isMob(c)).map(c=>({t:(c.positie||'').trim()||('Nader te bepalen'+(bz?' op '+bz:'')),n:pwr(c,st)}))}}).filter(g=>g.items.length);
-  if(pg2.length)S.push({h:(k++)+'. Stroomvoorziening camera’s',intro:'Per camerapositie hebben we de volgende stroompunten (230V, 16A) nodig:',pgroups:pg2,after:'De stroompunten op het podium ontvangen we graag op een dedicated stroomgroep.'});
+  if(pg2.length)S.push({h:(k++)+'. Stroomvoorziening camera’s',intro:'Per camerapositie hebben we de volgende stroompunten (230V, 16A) nodig:',pgroups:pg2,after:'De stroompunten op het podium ontvangen we graag op een andere groep dan die van de dj-gear.'});
   if(allSt.length){const many=DL.some(l=>l.length>1),A=ansOf(j),al=[{t:(many?'Per stage: ':'')+'1 geaard stroompunt (230V, 16A) voor onze audiorecorder.'}];
     if(A.audio==='nee')al.push({t:'Dubbele gescheiden stereo outputs (2x L/R, totaal 4x XLR) van de main mix, zodat wij zelf een back-up kunnen draaien.'});
     else{al.push({t:'Gescheiden stereo outputs (L/R, 2x XLR) van de main mix.'});if(A.audio!=='ja')al.push({b:'Vraag',t:'Verzorgt het evenement zelf een back-up opname van de audio (bijvoorbeeld voor Buma/Stemra)? Zo niet, dan ontvangen we graag dubbele stereo outputs (2x L/R, totaal 4x XLR), zodat wij zelf een back-up kunnen draaien.'})}
