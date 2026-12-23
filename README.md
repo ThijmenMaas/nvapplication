@@ -37,6 +37,22 @@ Firebase is gratis voor dit gebruik (Spark-abonnement).
 7. **Wie is wie.** Zet in `firebase-config.js` bij `users` dezelfde e-mailadressen met de naam erachter.
 8. **Domein toestaan.** Ga naar **Security → Authentication**, tabblad **Settings → Geautoriseerde domeinen** en voeg je GitHub Pages-domein toe, bijv. `jensvangorp.github.io`.
 
+9. **AI-titels bij lange to-do's (optioneel).** Zie hieronder.
+
+### AI-titels instellen (Firebase AI Logic)
+
+De planner laat Gemini via Firebase een korte titel maken van lange to-do's. Er staat geen API-key in de code. App Check zorgt dat alleen jouw site de AI kan gebruiken.
+
+1. **AI Logic aanzetten.** Ga in de Firebase-console naar **AI Services → AI Logic**, klik op **Aan de slag** en kies de **Gemini Developer API**. Die is gratis en heeft geen creditcard nodig.
+2. **reCAPTCHA-sleutel maken.** Volg in die stappen de App Check-instellingen, of ga in de Google Cloud-console (zelfde project) naar **Security → reCAPTCHA**. Maak een sleutel aan van het type **Website**, voeg je domein toe (bijv. `thijmenmaas.github.io`) en zet **checkbox-uitdaging uit**. Kopieer de sleutel (site key).
+3. **App Check koppelen.** Ga in Firebase naar **Security → App Check → Apps**, kies je web-app, kies **reCAPTCHA Enterprise** en plak de sleutel.
+4. **Sleutel in de app zetten.** Voeg in `firebase-config.js` deze regel toe, onder `appId`:
+   ```
+   appCheckKey: "JOUW_RECAPTCHA_SITE_KEY",
+   ```
+
+Wil je een ander model? Voeg dan `aiModel: "modelnaam"` toe. Standaard gebruikt de app `gemini-3.5-flash-lite`. Wil je geen AI, zet dan `ai: false`. Lukt de AI niet, dan krijgt de taak de eerste woorden als titel.
+
 De waarden in `firebase-config.js` zijn niet geheim. De beveiliging zit in het inloggen en de regels uit stap 6: alleen jullie twee kunnen iets lezen of wijzigen.
 
 ## Je gegevens overzetten vanuit Claude

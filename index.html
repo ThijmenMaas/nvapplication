@@ -1119,14 +1119,16 @@ $('#tdform').addEventListener('submit',e=>{e.preventDefault();const i=$('#tdnew'
 $('#tdnew').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#tdform').requestSubmit()}});
 $('#tdnew').addEventListener('input',e=>{const a=e.target;a.style.height='auto';a.style.height=Math.min(a.scrollHeight+2,240)+'px'});
 function quickTitle(t){let f=t.split(/\n|(?<=[.!?])\s/)[0].trim();const w=f.split(/\s+/);if(w.length>7)f=w.slice(0,6).join(' ')+'…';return f.replace(/[.:;,]$/,'')}
-let migT=null,migRun=false;const tInf=new Set();
+let migT=null,migRun=false;const tInf=new Set(),tRetry=new Set();
 async function migrateLong(){if(migRun)return;migRun=true;try{for(const id of Object.keys(todos)){const t=todos[id];if(!t||tInf.has(id))continue;if(!t.wie){t.wie='both';tSave(id,true);renderTodo()}
     if(!t.oms&&t.titel&&(t.titel.length>60||/\n/.test(t.titel))){t.oms=t.titel.trim();t.titel=quickTitle(t.oms);t.ttl=1;tSave(id,true);renderTodo()}
+    else if(t.oms&&!t.ttl&&!t.done&&!tRetry.has(id)&&(fbGen||samp)&&t.titel===quickTitle(t.oms)){tRetry.add(id);t.ttl=1;renderTodo()}
     if(t.ttl){tInf.add(id);await aiTitle(id)}}}finally{migRun=false}}
 let samp;async function aiTitle(id){tInf.add(id);const t=todos[id];if(!t)return;const fb=t.titel,done=()=>{tInf.delete(id);const x=todos[id];if(x&&x.ttl){delete x.ttl;tSave(id,true);renderTodo()}};
-  try{if(samp===undefined)samp=window.claude&&claude.use?await claude.use('sample'):null;if(!samp)return done();
-    const r=await samp('Je maakt korte titels voor to-do\'s van een videoproductiebedrijf. Verzin een overkoepelende, korte Nederlandse titel van maximaal 6 woorden voor de taak hieronder. Gebruik alleen wat in de tekst staat. Antwoord met alleen de titel, zonder aanhalingstekens of punt.\n\nTaak:\n'+t.oms,{modelTier:'default'});
-    let ti=(r&&r.text||'').trim().split('\n')[0].replace(/^["'“”]+|["'“”.]+$/g,'').trim();const x=todos[id];
+  try{await aiReady;if(samp===undefined)samp=window.claude&&claude.use?await claude.use('sample'):null;if(!samp&&!fbGen)return done();
+    const P='Je maakt korte titels voor to-do\'s van een videoproductiebedrijf. Verzin een overkoepelende, korte Nederlandse titel van maximaal 6 woorden voor de taak hieronder. Gebruik alleen wat in de tekst staat. Antwoord met alleen de titel, zonder aanhalingstekens of punt.\n\nTaak:\n'+t.oms;
+    const txt=samp?((await samp(P,{modelTier:'default'}))||{}).text:await fbGen(P);
+    let ti=(txt||'').trim().split('\n')[0].replace(/^["'“”]+|["'“”.]+$/g,'').trim();const x=todos[id];
     if(ti&&ti.length<=70&&x&&x.ttl&&x.titel===fb){x.titel=ti}done()}catch(err){done()}}
 function syncTd(){$('#tdtf').value=tf}
 $('#tdtf').addEventListener('change',e=>{tf=e.target.value;renderTodo()});
@@ -1235,11 +1237,18 @@ addEventListener('hashchange',route);
 /* laden */
 function useLocal(){mode='local';loaded=true;try{stockItems=JSON.parse(localStorage.getItem(LS+'-voorraad')||'[]')}catch(e){stockItems=[]}const l=lsLoad();for(const k in l)jobs[k]=norm(l[k]);tSave.local();cSave.local();try{cats=JSON.parse(localStorage.getItem(LS+'-todocats')||'[]')}catch(e){cats=[]}renderList();renderDet();autoSel();renderTodo();renderContacts()}
 /* ---------- Firebase-backend (alleen buiten Claude, als firebase-config.js is ingevuld) ---------- */
-let fbAuth=null,fbMods=null;
-async function loadFb(){if(window.__nvFbMods)return window.__nvFbMods;const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
-  const [a,au,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);return {...a,...au,...fs}}
+let fbAuth=null,fbMods=null,fbGen=null,aiReadyRes;const aiReady=new Promise(r=>aiReadyRes=r);
+async function loadFb(){if(window.__nvFbMods)return window.__nvFbMods;let last;
+  for(const V of ['12.12.1','10.12.2']){const B='https://www.gstatic.com/firebasejs/'+V+'/';
+    try{const [a,au,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+      const opt=await Promise.all(['firebase-app-check.js','firebase-ai.js'].map(f=>import(B+f).catch(()=>({}))));
+      return {...a,...au,...fs,...opt[0],...opt[1],_v:V}}catch(e){last=e}}
+  throw last}
 async function fbConnect(cfg){
   const F=fbMods=await loadFb();const app=F.initializeApp(cfg);
+  if(cfg.appCheckKey&&F.initializeAppCheck&&F.ReCaptchaEnterpriseProvider){try{F.initializeAppCheck(app,{provider:new F.ReCaptchaEnterpriseProvider(cfg.appCheckKey),isTokenAutoRefreshEnabled:true})}catch(e){}}
+  if(cfg.ai!==false&&F.getAI&&F.getGenerativeModel&&F.GoogleAIBackend){try{const ai=F.getAI(app,{backend:new F.GoogleAIBackend()});const models=[cfg.aiModel||'gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+    fbGen=async prompt=>{let err;for(const m of models){try{const r=await F.getGenerativeModel(ai,{model:m}).generateContent(prompt);return r.response.text()}catch(e){err=e}}throw err}}catch(e){fbGen=null}}
   let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
   try{fbAuth=F.initializeAuth(app,{persistence:[F.indexedDBLocalPersistence,F.browserLocalPersistence,F.browserSessionPersistence]})}catch(e){fbAuth=F.getAuth(app)}
   try{$('#lg-keep').checked=localStorage.getItem(LS+'-keep')!=='0'}catch(e){}
@@ -1283,7 +1292,8 @@ const slow=setTimeout(()=>{if(!loaded)list.innerHTML='<div class="empty">De opsl
 (async()=>{
   try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
   const FC=window.NV_FIREBASE;
-  if(!db&&FC&&FC.apiKey&&!/VUL_IN/.test(FC.apiKey)){try{db=await fbConnect(FC)}catch(e){clearTimeout(slow);loaded=true;list.innerHTML='<div class="empty">Kan geen verbinding maken met de database. Controleer je internet en firebase-config.js, en herlaad de pagina.</div>';return}}
+  if(!db&&FC&&FC.apiKey&&!/VUL_IN/.test(FC.apiKey)){try{db=await fbConnect(FC)}catch(e){aiReadyRes();clearTimeout(slow);loaded=true;list.innerHTML='<div class="empty">Kan geen verbinding maken met de database. Controleer je internet en firebase-config.js, en herlaad de pagina.</div>';return}}
+  aiReadyRes();
   if(!db){clearTimeout(slow);useLocal();return}
   mode='db';
   try{db.doc('config/voorraad').onSnapshot(sn=>{if(sn.exists){const d=sn.data();stockItems=Array.isArray(d.items)?JSON.parse(JSON.stringify(d.items)):[]}if($('#vo').hidden)refresh()},()=>{})}catch(e){}
