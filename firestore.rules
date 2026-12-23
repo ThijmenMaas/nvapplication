@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// Alleen ingelogde gebruikers met een van deze e-mailadressen mogen lezen en schrijven.
+// Vervang de voorbeeldadressen door de echte adressen van Jens en Thijmen (kleine letters).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isTeam() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'jensvangorp@nextvisual.nl',
+          'thijmenmaas@nextvisual.nl'
+        ];
+    }
+
+    match /{collection}/{docId} {
+      allow read, write: if isTeam()
+        && collection in ['jobs', 'todos', 'contacts', 'config'];
+    }
+  }
+}
