@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Klussenplanner</title>
 <meta name="claude:search" content="Een planner voor videoproducties waarin je per opkomende klus alles bijhoudt: datum, locatie, contactpersoon, camerastandpunten met lenzen, het team met functies, een paklijst en de planning van de dag. Links een lijst met klussen en een aftelling, rechts een bewerkbaar dossier per klus. Een soort productie- of draaiboekplanner, met een knop om de crewbriefing als tekst te kopiëren.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a131d">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NV Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -1271,6 +1278,7 @@ $('#impf').addEventListener('change',async e=>{const f=e.target.files&&e.target.
   if(Array.isArray(d.voorraad)&&d.voorraad.length){stockItems=d.voorraad;saveStock()}
   if(Array.isArray(d.todocats)&&d.todocats.length){cats=d.todocats;saveCats()}
   renderList();renderDet();renderTodo();renderContacts();if(view==='home')renderHome();setMsg('Teruggezet: '+nj+' klussen, '+nt+' to-do\'s en '+nc+' contacten.')});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!(window.claude&&window.claude.use)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 const slow=setTimeout(()=>{if(!loaded)list.innerHTML='<div class="empty">De opslag reageert nog niet. Even geduld…</div>'},10000);
 (async()=>{
   try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}

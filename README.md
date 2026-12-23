@@ -10,6 +10,7 @@ Planner voor Next Visual videoproductions: klussen (multicam clips, live registr
 | `logo.png` | Logo in de kop, het inlogscherm en de PDF-briefings |
 | `firebase-config.js` | De gegevens van je Firebase-project (zelf invullen) |
 | `firestore.rules` | Beveiligingsregels voor de database (plak je in Firebase) |
+| `manifest.webmanifest`, `sw.js`, `icon-*.png`, `apple-touch-icon.png` | Maken de planner installeerbaar als app |
 
 Er is geen build-stap. Het is vanilla HTML/JS, zonder Vite, Next of npm.
 
@@ -23,16 +24,18 @@ De app kiest zelf:
 
 ## Firebase instellen (eenmalig, ongeveer 15 minuten)
 
+Kun je een menu niet vinden? Gebruik de zoekbalk bovenaan de Firebase-console en typ bijv. *Authentication* of *Firestore*.
+
 Firebase is gratis voor dit gebruik (Spark-abonnement).
 
 1. **Project maken.** Ga naar https://console.firebase.google.com, klik op **Project toevoegen**, geef het een naam (bijv. `nv-planner`) en zet Google Analytics uit.
 2. **Database aanzetten.** Ga naar **Build → Firestore Database → Database maken**. Kies de locatie `eur3 (europe-west)` en start in **productiemodus**.
 3. **Web-app registreren.** Ga naar **Projectinstellingen** (tandwiel) **→ Algemeen → Je apps**, klik op het `</>`-icoon en geef een naam. Kopieer de waarden uit `firebaseConfig` naar `firebase-config.js`: apiKey, authDomain, projectId, storageBucket, messagingSenderId en appId.
-4. **Inloggen aanzetten.** Ga naar **Build → Authentication → Aan de slag → E-mail/wachtwoord** en zet het aan.
-5. **Gebruikers aanmaken.** Ga in **Authentication → Users → Gebruiker toevoegen** en maak een account voor Jens en voor Thijmen. Ieder kiest zijn eigen wachtwoord.
+4. **Inloggen aanzetten.** Ga in het linkermenu naar **Security → Authentication** (in het Nederlands: **Beveiliging → Authentication**). Klik eventueel op **Aan de slag**, open het tabblad **Sign-in method**, kies **E-mail/wachtwoord**, zet de eerste schakelaar aan en klik op **Opslaan**. Directe link: https://console.firebase.google.com/project/_/authentication/providers
+5. **Gebruikers aanmaken.** Ga in **Security → Authentication**, tabblad **Users**, naar **Gebruiker toevoegen** en maak een account voor Jens en voor Thijmen. Ieder kiest zijn eigen wachtwoord.
 6. **Regels instellen.** Ga naar **Firestore Database → Regels**, plak de inhoud van `firestore.rules`, vervang de voorbeeldadressen door jullie echte e-mailadressen en klik op **Publiceren**.
 7. **Wie is wie.** Zet in `firebase-config.js` bij `users` dezelfde e-mailadressen met de naam erachter.
-8. **Domein toestaan.** Ga naar **Authentication → Instellingen → Geautoriseerde domeinen** en voeg je GitHub Pages-domein toe, bijv. `jensvangorp.github.io`.
+8. **Domein toestaan.** Ga naar **Security → Authentication**, tabblad **Settings → Geautoriseerde domeinen** en voeg je GitHub Pages-domein toe, bijv. `jensvangorp.github.io`.
 
 De waarden in `firebase-config.js` zijn niet geheim. De beveiliging zit in het inloggen en de regels uit stap 6: alleen jullie twee kunnen iets lezen of wijzigen.
 
@@ -49,6 +52,16 @@ De waarden in `firebase-config.js` zijn niet geheim. De beveiliging zit in het i
 3. Na een minuut staat de app op `https://<gebruikersnaam>.github.io/<repository>/`.
 
 Een **privé**-repository kan alleen met een betaald GitHub-abonnement op Pages. Met een openbare repository is de code zichtbaar, maar je gegevens niet: die staan in Firebase achter het inloggen.
+
+## Als app op je telefoon of iPad
+
+De planner is een installeerbare web-app (PWA): met een eigen icoon op je beginscherm, schermvullend zonder adresbalk, en ook te openen zonder internet.
+
+- **iPhone/iPad (Safari):** open de site, tik op het **deel-icoon** (vierkant met pijl omhoog), kies **Zet op beginscherm** en tik op **Voeg toe**.
+- **Android (Chrome):** open de site, tik op **⋮** en kies **App installeren** of **Toevoegen aan startscherm**.
+- **Mac/Windows (Chrome of Edge):** klik op het installeer-icoon rechts in de adresbalk.
+
+Updates komen vanzelf binnen: de app haalt bij het openen altijd de nieuwste versie op.
 
 ## Lokaal testen
 
