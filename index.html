@@ -73,7 +73,7 @@ main{max-width:1320px;margin:auto;padding:20px;display:grid;grid-template-column
 </style>
 <main id="app">
 <aside id="side">
-<div class="srow"><input class="srch" id="q" type="search" placeholder="Zoek klus, klant, locatie of crewlid" aria-label="Zoeken"><button id="trashbtn" class="tico" type="button" aria-pressed="false" aria-label="Verwijderde klussen terugzetten" title="Verwijderde klussen terugzetten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7.5V12l3 2"/></svg></button></div>
+<div class="srow"><input class="srch" id="q" type="search" placeholder="Zoek klus, klant, locatie of crewlid" aria-label="Zoeken"><button id="askbtn" class="tico ask" type="button" hidden aria-pressed="false" aria-label="Klussen met open klantvragen" title="Klussen met open klantvragen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 16.5v.5"/></svg><b id="askn"></b></button><button id="trashbtn" class="tico" type="button" aria-pressed="false" aria-label="Verwijderde klussen terugzetten" title="Verwijderde klussen terugzetten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7.5V12l3 2"/></svg></button></div>
 <div id="list"><div class="empty">Klussen laden…</div></div>
 </aside>
 
@@ -269,6 +269,7 @@ body.v-agenda .kv{display:none}body.v-home #stockbtn{display:none}
 }
 .ecol>summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer;margin:-4px 0;padding:4px 0}.ecol>summary::-webkit-details-marker{display:none}.ecol>summary h2{margin:0;flex:1}.ecol[open]>summary{margin-bottom:14px}.ecol>summary:focus-visible{outline:2px solid var(--grey);outline-offset:4px;border-radius:6px}.ecol[open] .vchev{transform:rotate(-135deg);margin-top:6px}
 .drv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}.drvl{font-weight:600}.stp{display:flex;align-items:center;gap:6px}.stp .btn{width:44px;padding:0;font-size:20px;display:grid;place-items:center}.stp output{min-width:32px;text-align:center;font:700 20px Roboto,sans-serif}.mfut{margin:6px 0 10px}
+.tico.ask{position:relative;color:var(--rec2);border-color:#be182866}.tico.ask svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}.tico.ask[aria-pressed=true]{background:var(--rec);border-color:var(--rec);color:#fff}.tico.ask b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--rec);color:#fff;font:700 11px/18px Roboto,sans-serif;text-align:center}.tico.ask[aria-pressed=true] b{background:#fff;color:var(--rec)}
 .lgh{display:flex;align-items:baseline;gap:8px;margin:14px 2px 6px}.lgh:first-child{margin-top:2px}.lgh h3{margin:0;font:900 15px Roboto,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--rec2)}.lgh span{color:var(--mute);font-size:13px}.lback{margin-left:auto;border:0;background:transparent;color:var(--grey);font-weight:600;cursor:pointer}.tico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claude-radius:10px;--claude-height:44px;--claude-font-family:Roboto,sans-serif}
 .lbl{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute)}
@@ -519,7 +520,7 @@ function save(id,now){if(jobs[id])jobs[id].updated=Date.now();clearTimeout(timer
 function vis(){
   const t=today();
   return Object.entries(jobs).map(([id,j])=>{const e=j.einddatum||j.datum;return {id,j,past:j.status==='afgerond'||(!!e&&e<t),grp:j.status==='afgerond'?2:(!!e&&e<t)?1:0}})
-    .filter(o=>filt==='trash'?!!o.j.deleted:!o.j.deleted&&named(o.j)&&(filt==='all'||(filt==='past')===o.past))
+    .filter(o=>filt==='ask'?askJob(o.j):filt==='trash'?!!o.j.deleted:!o.j.deleted&&named(o.j)&&(filt==='all'||(filt==='past')===o.past))
     .filter(o=>!q||[o.j.naam,o.j.klant,o.j.ptype,o.j.locatie,o.j.adres,o.j.notities,...o.j.team.map(m=>m.naam+' '+m.functie)].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>{if(filt==='trash')return b.j.deleted-a.j.deleted;const A=a.j.datum||'9999',B=b.j.datum||'9999';if(filt==='all'){if(a.grp!==b.grp)return a.grp-b.grp;if(a.grp)return B.localeCompare(A)}return filt==='past'?B.localeCompare(A):A.localeCompare(B)});
 }
@@ -530,7 +531,8 @@ function renderList(){if(view==='agenda')renderCal();if(view==='home')renderHome
   if(!loaded)return;
   const v=vis();
   const GH=['Komend','Nog afronden','Afgerond'];
-  list.innerHTML=(filt==='trash'?'<div class="lgh"><h3>Verwijderd</h3><button class="lback" data-a="untrash">← Terug</button></div>':'')+(v.length?v.map(({id,j,grp},n)=>`${filt==='all'&&(n===0||v[n-1].grp!==grp)?`<div class="lgh"><h3>${GH[grp]}</h3><span>${v.filter(o=>o.grp===grp).length}</span></div>`:''}<div class="jw">${j.deleted?'':`<button class="jdel" data-del="${esc(id)}" tabindex="-1">Verwijder</button>`}<button class="job s-${esc(j.status)}" data-id="${esc(id)}" aria-current="${id===sel}">
+  {const na=Object.values(jobs).filter(askJob).length;$('#askbtn').hidden=!na;$('#askn').textContent=na||'';if(!na&&filt==='ask'){filt='all';syncTabs();return renderList()}}
+  list.innerHTML=(filt==='trash'?'<div class="lgh"><h3>Verwijderd</h3><button class="lback" data-a="untrash">← Terug</button></div>':filt==='ask'?'<div class="lgh"><h3>Klantvragen open</h3><button class="lback" data-a="untrash">← Terug</button></div>':'')+(v.length?v.map(({id,j,grp},n)=>`${filt==='all'&&(n===0||v[n-1].grp!==grp)?`<div class="lgh"><h3>${GH[grp]}</h3><span>${v.filter(o=>o.grp===grp).length}</span></div>`:''}<div class="jw">${j.deleted?'':`<button class="jdel" data-del="${esc(id)}" tabindex="-1">Verwijder</button>`}<button class="job s-${esc(j.status)}" data-id="${esc(id)}" aria-current="${id===sel}">
     <div class="jt"><div class="t">${esc(j.naam||'Naamloze klus')}<span class="jk">${esc(kindL(j))}</span></div>${j.deleted?'':(()=>{const ok=!mediaOpen(j),shotJ=mediaIcon(j);return `${j.kind==='premovie'?`<span class="bk ${j.script?'ok':'no'}" title="${j.script?'Script klaar':'Script nog niet klaar'}" aria-label="${j.script?'Script klaar':'Script nog niet klaar'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><line x1="9" y1="11" x2="16" y2="11"/><line x1="9" y1="14.5" x2="16" y2="14.5"/><line x1="9" y1="18" x2="13" y2="18"/></svg><i>${j.script?'✓':'✕'}</i></span>`:''}${shotJ?`<span class="bk ${ok?'ok':'no'}" title="${ok?'Gebackupt: data op main en backupschijf':'Nog niet gebackupt'}" aria-label="${ok?'Gebackupt':'Nog niet gebackupt'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="17" cy="12" r="1.3"/><line x1="6" y1="12" x2="12" y2="12"/></svg><i>${ok?'✓':'✕'}</i></span>`:''}`})()}</div>
     <div class="m">${esc(fmt(j.datum))}${j.start?' · '+esc(j.start):''}${j.locatie?' · '+esc(j.locatie):''}</div>
     <div class="r"><span class="chip cyc c-${esc(j.status)}" data-cyc="${esc(id)}" title="Klik om de status te wijzigen">${esc(ST[j.status]||j.status)}</span><span>${isMC(j)?j.team.length+' crew · '+ncam(j)+' cam':((j.gearlist||[]).length?j.gearlist.length+' gear':'')}</span><span class="cd">${j.deleted?'Verwijderd '+esc(new Date(j.deleted).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})):esc(cdTxt(days(j.datum)))}</span></div></button></div>`).join('')
@@ -624,6 +626,10 @@ function foldGroups(j){
     }else if(cur&&el!==cur.parentElement)cur.appendChild(el);
   });
 }
+{const _rd=renderDet;renderDet=function(){if(filt==='ask'&&editMode&&sel)eOpen.add('ans');_rd.apply(this,arguments);if(editMode)askFocus()}}
+function askFocus(){if(filt!=='ask'||!sel)return;
+  if(editMode){eOpen.add('ans');const a=$('#c-ans'),h=$('#c-hero');if(a&&h&&h.nextElementSibling!==a)h.after(a);return}
+  const ds=[...det.querySelectorAll('.vgd')],k=ds.find(x=>x.dataset.k===sel+'|Klant');if(!k)return;k.open=true;vOpen.add(k.dataset.k);if(ds[0]!==k)ds[0].before(k)}
 det.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('ecol')){d.open?eOpen.add(d.dataset.ek):eOpen.delete(d.dataset.ek);return}if(!d.classList||!d.classList.contains('vgd'))return;d.open?vOpen.add(d.dataset.k):vOpen.delete(d.dataset.k)},true);
 function goEdit(id){editMode=true;{const t=document.getElementById(id||'');const k={'c-loc':'loc','c-ans':'ans','c-plan':'plan'}[id];if(k)eOpen.add(k)}renderDet();const c=document.getElementById(id||'c-hero');if(c){c.scrollIntoView({block:'start'});const f=c.querySelector('input,select,textarea');f&&f.focus({preventScroll:true})}}
 function renderDet(){
@@ -637,7 +643,7 @@ function renderDet(){
   const F=(k,lab,type='text',cls='')=>`<label class="f ${cls}">${lab}<input class="in" data-f="${k}" type="${type}" value="${esc(j[k])}"></label>`;
   const R=(L,it,k,ph,extra='')=>`<input class="in" data-l="${L}" data-i="${esc(it.id)}" data-k="${k}" value="${esc(it[k])}" placeholder="${ph}" aria-label="${ph}" ${extra}>`;
   const X=(L,it)=>`<button class="x" data-a="rm" data-l="${L}" data-i="${esc(it.id)}" aria-label="Verwijderen">×</button>`;
-  if(!editMode){renderView(j);foldGroups(j);return}
+  if(!editMode){renderView(j);foldGroups(j);askFocus();return}
   if(!isMC(j)){simpleEdit(j);return}
   det.innerHTML=`
   <div class="card hero" id="c-hero">
@@ -768,6 +774,7 @@ let bkind='intern';
 const ANSQ=[['audio','Verzorgt het evenement zelf een back-up opname van de audio?'],['laser','Worden er lasers gebruikt?'],['foh','Is de regieplek akkoord?'],['stroom','Zijn de stroompunten bevestigd?']];
 const ansOf=j=>j.ans||{};const ansQs=j=>ANSQ.filter(([k])=>k!=='foh'||dayList(j).flat().some(st=>st.live));
 const openQs=j=>ansQs(j).filter(([k])=>!ansOf(j)[k]);
+const askJob=j=>!j.deleted&&named(j)&&isMC(j)&&j.status!=='afgerond'&&(j.einddatum||j.datum||'9999')>=today()&&openQs(j).length>0;
 const mediaDays=j=>{const n=nDays(j),t=today();return Array.from({length:n},(_,i)=>{const d=pd(j.datum);let iso='';if(d){d.setDate(d.getDate()+i);iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}return {k:'d'+i,label:n>1?dayLabel(j,i):'',iso,shot:!!iso&&iso<=t,due:!!iso&&iso<t}})};
 const mediaOpen=j=>{const m=j.media||{};return mediaDays(j).some(d=>d.due&&(!(m[d.k]&&m[d.k].main)||!(m[d.k]&&m[d.k].backup)))};
 const mediaShot=j=>mediaDays(j).some(d=>d.shot);
@@ -1052,7 +1059,8 @@ nkm.addEventListener('click',e=>{const b=e.target.closest('[data-nk]');if(!b)ret
 document.addEventListener('click',e=>{if(!nkm.hidden&&!e.target.closest('.newgrp'))closeNk()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nkm.hidden){closeNk();nkb.focus()}});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderList()});
-function syncTabs(){$('#trashbtn').setAttribute('aria-pressed',filt==='trash')}
+function syncTabs(){$('#trashbtn').setAttribute('aria-pressed',filt==='trash');$('#askbtn').setAttribute('aria-pressed',filt==='ask')}
+$('#askbtn').addEventListener('click',()=>{filt=filt==='ask'?'all':'ask';syncTabs();renderList();if(filt==='ask'&&sel&&!askJob(jobs[sel]||{}))autoSel();renderDet()});
 $('#trashbtn').addEventListener('click',()=>{filt=filt==='trash'?'all':'trash';syncTabs();renderList()});
 list.addEventListener('click',e=>{if(e.target.closest('[data-a=untrash]')){filt='all';syncTabs();renderList();$('#trashbtn').focus()}});
 function toast(msg,undoId){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.append(t)}t.innerHTML='';const sp=document.createElement('span');sp.textContent=msg;t.append(sp);if(undoId){const u=document.createElement('button');u.className='btn';u.textContent='Ongedaan maken';u.onclick=()=>{const j=jobs[undoId];if(j){delete j.deleted;save(undoId,true);select(undoId)}t.hidden=true};t.append(u)}t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,8000)}
