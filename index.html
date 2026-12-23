@@ -244,7 +244,8 @@ body.v-agenda .kv{display:none}body.v-home #stockbtn{display:none}
 .vgb{padding:0 14px 14px}.vgb>.card{background:var(--bg)}.vgb>.card:last-child{margin-bottom:0}.vgb .vh.stg2:first-child{margin-top:0}.rstin{display:block;margin:0 0 10px auto}
 .ico{display:grid;place-items:center;padding:0;width:44px}.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .setr{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}.setr>div{display:grid;gap:2px}.setr span{color:var(--mute);font-size:14px}.setr .btn{flex:none}
-.lgov{background:var(--bg);z-index:60}.lgc{width:min(400px,100%)!important;display:grid;gap:12px}.lglogo{width:72px;height:72px;object-fit:contain}.lgc h2{margin:0}.lgerr{color:var(--rec2);min-height:1.2em;margin:0;font-size:14px}
+.lgov{background:var(--bg);z-index:60}.lgc{width:min(400px,100%)!important;display:grid;gap:12px}.lglogo{width:72px;height:72px;object-fit:contain}.lgc h2{margin:0}.lgkeep{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--grey);cursor:pointer;min-height:32px}.lgkeep input{width:20px;height:20px;accent-color:var(--rec)}
+.lgerr{color:var(--rec2);min-height:1.2em;margin:0;font-size:14px}
 .lgh{display:flex;align-items:baseline;gap:8px;margin:14px 2px 6px}.lgh:first-child{margin-top:2px}.lgh h3{margin:0;font:900 15px Roboto,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--rec2)}.lgh span{color:var(--mute);font-size:13px}.lback{margin-left:auto;border:0;background:transparent;color:var(--grey);font-weight:600;cursor:pointer}.tico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claude-radius:10px;--claude-height:44px;--claude-font-family:Roboto,sans-serif}
 .lbl{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute)}
@@ -386,7 +387,7 @@ claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claud
 <div class="setr"><div><b>Back-up terugzetten</b><span>Voegt de gegevens uit een back-up toe. Klussen en taken met hetzelfde nummer worden overschreven.</span></div><label class="btn" for="impf">Kies bestand…</label><input type="file" id="impf" accept=".json,application/json" hidden></div>
 <div class="setr" id="set-out" hidden><div><b>Ingelogd</b><span id="set-who"></span></div><button class="btn" data-s="out">Uitloggen</button></div>
 <p class="auto" id="set-msg" role="status" style="min-height:1.4em"></p><div class="ga"><span class="sp" style="flex:1"></span><button class="btn p" data-s="close">Klaar</button></div></div></div>
-<div class="ov lgov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lg-h"><form class="card lgc" id="lgform"><img src="logo.png" alt="" class="lglogo"><h2 id="lg-h">Inloggen</h2><label class="f">E-mail<input class="in" id="lg-mail" type="email" autocomplete="username" required></label><label class="f">Wachtwoord<input class="in" id="lg-pw" type="password" autocomplete="current-password" required></label><p class="lgerr" id="lg-err" role="alert"></p><button class="btn p" type="submit" id="lg-go">Inloggen</button></form></div>
+<div class="ov lgov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lg-h"><form class="card lgc" id="lgform"><img src="logo.png" alt="" class="lglogo"><h2 id="lg-h">Inloggen</h2><label class="f">E-mail<input class="in" id="lg-mail" type="email" autocomplete="username" required></label><label class="f">Wachtwoord<input class="in" id="lg-pw" type="password" autocomplete="current-password" required></label><label class="lgkeep"><input type="checkbox" id="lg-keep" checked> Ingelogd blijven op dit apparaat</label><p class="lgerr" id="lg-err" role="alert"></p><button class="btn p" type="submit" id="lg-go">Inloggen</button></form></div>
 <datalist id="dl-stock"></datalist>
 <datalist id="dl-crew"></datalist>
 <div class="bv" id="bv" hidden role="dialog" aria-label="Briefing">
@@ -1219,7 +1220,8 @@ async function loadFb(){if(window.__nvFbMods)return window.__nvFbMods;const V='1
 async function fbConnect(cfg){
   const F=fbMods=await loadFb();const app=F.initializeApp(cfg);
   let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
-  fbAuth=F.getAuth(app);
+  try{fbAuth=F.initializeAuth(app,{persistence:[F.indexedDBLocalPersistence,F.browserLocalPersistence,F.browserSessionPersistence]})}catch(e){fbAuth=F.getAuth(app)}
+  try{$('#lg-keep').checked=localStorage.getItem(LS+'-keep')!=='0'}catch(e){}
   const user=await new Promise(res=>{let shown=false;const un=F.onAuthStateChanged(fbAuth,u=>{if(u){un();$('#login').hidden=true;res(u)}else if(!shown){shown=true;$('#login').hidden=false;clearTimeout(slow);$('#lg-mail').focus()}})});
   const nm=cfg.users&&cfg.users[(user.email||'').toLowerCase()];if(nm&&PEOPLE.includes(nm)&&me!==nm)setMe(nm);
   const enc=o=>({j:JSON.stringify(o),t:Date.now(),by:user.email||''}),dec=d=>{const x=d.data();return x&&typeof x.j==='string'?JSON.parse(x.j):x};
@@ -1229,6 +1231,8 @@ async function fbConnect(cfg){
     collection:c=>({onSnapshot:(cb,err)=>F.onSnapshot(F.collection(fs,c),sn=>cb({docs:sn.docs.map(d=>({id:d.id,data:()=>dec(d)})),metadata:sn.metadata}),err)})};
 }
 $('#lgform').addEventListener('submit',async e=>{e.preventDefault();const er=$('#lg-err'),go=$('#lg-go');er.textContent='';go.disabled=true;go.textContent='Bezig…';
+  const keep=$('#lg-keep').checked;try{localStorage.setItem(LS+'-keep',keep?'1':'0')}catch(e){}
+  try{await fbMods.setPersistence(fbAuth,keep?fbMods.browserLocalPersistence:fbMods.browserSessionPersistence)}catch(e){}
   try{await fbMods.signInWithEmailAndPassword(fbAuth,$('#lg-mail').value.trim(),$('#lg-pw').value)}
   catch(err){const c=err&&err.code||'';er.textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?'E-mail of wachtwoord klopt niet.':/too-many-requests/.test(c)?'Te veel pogingen. Probeer het over een paar minuten opnieuw.':/network/.test(c)?'Geen verbinding. Controleer je internet.':'Inloggen lukte niet'+(c?' ('+c+')':'')+'.'}
   go.disabled=false;go.textContent='Inloggen'});
