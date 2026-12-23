@@ -79,6 +79,20 @@ De planner is een installeerbare web-app (PWA): met een eigen icoon op je begins
 
 Updates komen vanzelf binnen: de app haalt bij het openen altijd de nieuwste versie op.
 
+## Klantbriefing met opmaak in Apple Mail (opdracht "NV Mail")
+
+Een website kan je mail-app alleen openen met platte tekst. Met een opdracht in de app **Opdrachten** (Shortcuts) opent Apple Mail de klantbriefing wel direct met de volledige opmaak. Dit werkt op Mac, iPhone en iPad. Je stelt het per apparaat één keer in:
+
+1. Open de app **Opdrachten** en maak een nieuwe opdracht. Noem hem precies **NV Mail**.
+2. Voeg deze drie acties toe, in deze volgorde:
+   - **Haal klembord op**
+   - **Maak opgemaakte tekst van HTML**, met als invoer **Klembord**
+   - **Verstuur e-mail**, met als bericht **Opgemaakte tekst** en als onderwerp **Opdrachtinvoer**. Zet **Toon opstelvenster** aan.
+3. Open de details van de opdracht (het i-icoon) en zet **Ontvang invoer** aan, voor **Tekst**.
+4. Zet in de planner bij het download-icoon → **Gegevens** het vinkje **Mail met opmaak via Opdrachten** aan.
+
+Klik daarna in de klantbriefing op **Open in mail**. Apple Mail opent met het onderwerp en de opgemaakte briefing. Je vult alleen nog de ontvanger in en verstuurt.
+
 ## Lokaal testen
 
 ```
