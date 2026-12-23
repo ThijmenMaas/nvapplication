@@ -437,7 +437,11 @@ const ST={optie:'Optie',bevestigd:'Bevestigd',edit:'Edit',afgerond:'Afgerond'};
 const narrow=matchMedia('(max-width:860px)');
 const newCamObj=()=>({id:uid(),positie:'',camera:'',lens:'',aansluiting:'',type:'statisch',operator:''});
 const ensureStage=j=>{if(isMC(j)&&!(j.stages||[]).length&&!split(j)){j.stages=[{id:uid(),naam:'',cams:[newCamObj()]}];return true}return false};
-const blank=()=>({kind:'multicam',script:false,gearlist:[],naam:'Nieuwe klus',klant:'',datum:today(),einddatum:'',aanwezig:'',start:'',eind:'',status:'optie',ptype:'',opbouw:'',facil:'',klaar:'',locatie:'',adres:'',contact:'',telefoon:'',notities:'',klantnotes:'',stages:[],faciliteiten:[],team:[],gear:[],plan:[],links:[],updated:Date.now()});
+const named=j=>!!(j&&(j.naam||'').trim());
+function leaveUnnamed(id){const j=jobs[id];if(!j||j.deleted||named(j))return;
+  const busy=j.klant||j.locatie||j.adres||j.contact||j.telefoon||j.notities||j.klantnotes||(j.team||[]).length||(j.gear||[]).length||(j.faciliteiten||[]).length||(j.gearlist||[]).length||(j.plan||[]).length||(j.links||[]).length||(j.stages||[]).some(st=>(st.naam||'').trim()||(st.cams||[]).some(c=>c.positie||c.camera||c.lens||c.notitie))||(j.days||[]).length;
+  if(busy){j.deleted=Date.now();save(id,true);toast('Klus zonder naam staat nu bij Verwijderd. Geef hem een naam om hem in de lijst te zien.')}else{delete jobs[id];save(id,true)}}
+const blank=()=>({kind:'multicam',script:false,gearlist:[],naam:'',klant:'',datum:today(),einddatum:'',aanwezig:'',start:'',eind:'',status:'optie',ptype:'',opbouw:'',facil:'',klaar:'',locatie:'',adres:'',contact:'',telefoon:'',notities:'',klantnotes:'',stages:[],faciliteiten:[],team:[],gear:[],plan:[],links:[],updated:Date.now()});
 const LISTS=['team','gear','plan','links','faciliteiten','gearlist'];
 const CYC={optie:'bevestigd',bevestigd:'edit',edit:'afgerond',afgerond:'optie'};
 function cycStatus(id){const j=jobs[id];if(!j)return;j.status=CYC[j.status]||'optie';save(id,true);renderList();if(id===sel)renderDet();toast('Status van “'+(j.naam||'Klus')+'”: '+ST[j.status]+(j.status==='afgerond'?'. Hij staat nu onderaan bij Afgerond.':'.'))}
@@ -513,13 +517,13 @@ function save(id,now){if(jobs[id])jobs[id].updated=Date.now();clearTimeout(timer
 function vis(){
   const t=today();
   return Object.entries(jobs).map(([id,j])=>{const e=j.einddatum||j.datum;return {id,j,past:j.status==='afgerond'||(!!e&&e<t),grp:j.status==='afgerond'?2:(!!e&&e<t)?1:0}})
-    .filter(o=>filt==='trash'?!!o.j.deleted:!o.j.deleted&&(filt==='all'||(filt==='past')===o.past))
+    .filter(o=>filt==='trash'?!!o.j.deleted:!o.j.deleted&&named(o.j)&&(filt==='all'||(filt==='past')===o.past))
     .filter(o=>!q||[o.j.naam,o.j.klant,o.j.ptype,o.j.locatie,o.j.adres,o.j.notities,...o.j.team.map(m=>m.naam+' '+m.functie)].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>{if(filt==='trash')return b.j.deleted-a.j.deleted;const A=a.j.datum||'9999',B=b.j.datum||'9999';if(filt==='all'){if(a.grp!==b.grp)return a.grp-b.grp;if(a.grp)return B.localeCompare(A)}return filt==='past'?B.localeCompare(A):A.localeCompare(B)});
 }
 function renderList(){if(view==='agenda')renderCal();if(view==='home')renderHome();
   const t=today();
-  const up=Object.values(jobs).filter(j=>!j.deleted&&j.status!=='afgerond'&&!((j.einddatum||j.datum)&&(j.einddatum||j.datum)<t)).sort((a,b)=>(a.datum||'9999').localeCompare(b.datum||'9999'));
+  const up=Object.values(jobs).filter(j=>!j.deleted&&named(j)&&j.status!=='afgerond'&&!((j.einddatum||j.datum)&&(j.einddatum||j.datum)<t)).sort((a,b)=>(a.datum||'9999').localeCompare(b.datum||'9999'));
   if(view==='klussen')$('#sum').textContent=!loaded?'Laden…':up.length?up.length+(up.length===1?' komende klus':' komende klussen')+' · eerstvolgende: '+up[0].naam+(up[0].datum?', '+cdTxt(days(up[0].datum)).toLowerCase():''):'Geen komende klussen';
   if(!loaded)return;
   const v=vis();
@@ -745,7 +749,7 @@ function refresh(){
 }
 
 /* acties */
-function select(id){if(id!==sel){curDay=0;editMode=false}sel=id;renderList();renderDet();if(narrow.matches)scrollTo(0,0)}
+function select(id){if(id!==sel){if(sel)leaveUnnamed(sel);curDay=0;editMode=false}sel=id;renderList();renderDet();if(narrow.matches)scrollTo(0,0)}
 function newJob(kind){if(view!=='klussen')location.hash='#klussen';const id=uid();jobs[id]=blank();if(typeof kind==='string')jobs[id].kind=kind;ensureStage(jobs[id]);filt='all';syncTabs();q='';$('#q').value='';save(id,true);select(id);editMode=true;renderDet();const t=det.querySelector('.ttl');if(t){t.focus();t.select()}}
 function showText(txt){
   const o=document.createElement('div');o.className='ov';
@@ -964,7 +968,7 @@ det.addEventListener('click',async e=>{
   if(a==='new')return newJob();
   if(a==='editbtn'||a==='edit'){goEdit(b.dataset.go);return}
   if(a==='view'){editMode=false;renderDet();det.scrollIntoView({block:'start'});return}
-  if(a==='back'){sel=null;renderList();renderDet();return}
+  if(a==='back'){if(sel)leaveUnnamed(sel);sel=null;renderList();renderDet();return}
   if(!j)return;
   if(a==='brief'){openBrief(b.dataset.v);return}
   if(a==='ics'){if(!j.datum){toast('Vul eerst een datum in bij deze klus.');return}const ics=makeIcs(j,sel);const d=await getDl();if(!d){toast('Downloaden kan in deze weergave niet. Open de planner op claude.ai in je browser.');return}try{const fn=(j.naam||'Klus').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()+'.ics';await d.save({filename:fn,data:ics});toast('Agendabestand opgeslagen. Open het en kies je gedeelde agenda.')}catch(err){toast(err&&err.code==='declined'?'Downloaden geannuleerd.':'Opslaan lukte niet'+(err&&err.code?' ('+err.code+')':'')+'.')}return}
@@ -1093,7 +1097,7 @@ const tagOf=t=>t.klus&&jobs[t.klus]&&!jobs[t.klus].deleted?'k:'+t.klus:catOf(t.c
 const setTag=(t,v)=>{if(v.startsWith('k:')){t.klus=v.slice(2);t.cat=''}else if(v.startsWith('c:')){t.cat=v.slice(2);t.klus=''}else{t.klus='';t.cat=''}};
 const tagLabel=v=>v.startsWith('k:')?(jobs[v.slice(2)].naam||'Naamloze klus'):v.startsWith('c:')?catOf(v.slice(2)).naam:'Algemeen';
 const tagCol=v=>v.startsWith('c:')?catCol(v.slice(2)):v.startsWith('k:')?'var(--rec2)':'var(--grey)';
-function tagSel(v){const ks=Object.entries(jobs).filter(([id,j])=>!j.deleted&&(j.status!=='afgerond'||v==='k:'+id)).sort((a,b)=>(a[1].datum||'9999').localeCompare(b[1].datum||'9999'));
+function tagSel(v){const ks=Object.entries(jobs).filter(([id,j])=>!j.deleted&&named(j)&&(j.status!=='afgerond'||v==='k:'+id)).sort((a,b)=>(a[1].datum||'9999').localeCompare(b[1].datum||'9999'));
   return `<option value="">Algemeen</option>${ks.length?`<optgroup label="Klussen">${ks.map(([id,j])=>`<option value="k:${esc(id)}" ${v==='k:'+id?'selected':''}>${esc(j.naam||'Naamloze klus')}${j.datum?' · '+esc(fmt(j.datum)):''}</option>`).join('')}</optgroup>`:''}${cats.length?`<optgroup label="Categorieën">${cats.map(c=>`<option value="c:${esc(c.id)}" ${v==='c:'+c.id?'selected':''}>${esc(c.naam)}</option>`).join('')}</optgroup>`:''}<option value="_new">+ Nieuwe categorie…</option>`}
 function renderTodo(){clearTimeout(migT);migT=setTimeout(migrateLong,800);
   const all=Object.entries(todos),open=all.filter(([,t])=>!t.done);
@@ -1209,7 +1213,7 @@ function renderHome(){
   $('#hgreet').textContent=greet+(me?', '+me:'');
   {const ds=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('#hdate').textContent=ds.charAt(0).toUpperCase()+ds.slice(1)}
   $('#sum').textContent='';
-  const t=today(),live=Object.entries(jobs).filter(([,j])=>!j.deleted),endOf=j=>j.einddatum&&j.einddatum>=j.datum?j.einddatum:j.datum;
+  const t=today(),live=Object.entries(jobs).filter(([,j])=>!j.deleted&&named(j)),endOf=j=>j.einddatum&&j.einddatum>=j.datum?j.einddatum:j.datum;
   const upc=live.filter(([,j])=>j.datum&&endOf(j)>=t&&j.status!=='afgerond').sort((a,b)=>a[1].datum.localeCompare(b[1].datum));
   const bk=live.filter(([,j])=>j.datum&&j.datum<=t&&mediaOpen(j)&&j.status!=='optie').length,scr=live.filter(([,j])=>j.kind==='premovie'&&!j.script&&j.status!=='afgerond').length;
   const w=[bk?bk+(bk===1?' backup open':' backups open'):'',scr?scr+(scr===1?' script niet klaar':' scripts niet klaar'):''].filter(Boolean);
@@ -1231,7 +1235,7 @@ const ymdL=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 function renderCal(){
   if(view!=='agenda')return;
   $('#calt').textContent=calM.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});
-  const live=Object.entries(jobs).filter(([,j])=>!j.deleted);
+  const live=Object.entries(jobs).filter(([,j])=>!j.deleted&&named(j));
   $('#sum').textContent=live.filter(([,j])=>{const d=pd(j.datum);return d&&d.getMonth()===calM.getMonth()&&d.getFullYear()===calM.getFullYear()}).length+' klussen deze maand';
   const start=new Date(calM);start.setDate(1-((calM.getDay()+6)%7));
   const t=today();let html=['ma','di','wo','do','vr','za','zo'].map(d=>`<div class="calh">${d}</div>`).join('');
