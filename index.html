@@ -945,8 +945,8 @@ $('#bv').addEventListener('click',async e=>{
   if(k==='mail'){const html=mailInline(m),t=modelText(m).replace(/^Onderwerp:.*\n\n?/,'');let ok=false;
     try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})]);ok=true}}catch(err){}
     if(!ok){try{const d=document.createElement('div');d.contentEditable='true';d.style.cssText='position:fixed;left:-9999px;top:0;background:#fff';d.innerHTML=html;document.body.append(d);const r=document.createRange();r.selectNodeContents(d);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);ok=document.execCommand('copy');sl.removeAllRanges();d.remove()}catch(err){}}
-    const url='mailto:?subject='+encodeURIComponent(m.subject||'');try{const a=document.createElement('a');a.href=url;a.target='_top';a.rel='noopener';document.body.append(a);a.click();a.remove()}catch(err){location.href=url}
-    msg.textContent=ok?'Je mail-app wordt geopend. De briefing staat op je klembord: plak hem in het bericht (⌘V of Ctrl+V of lang drukken → Plak).':'Je mail-app wordt geopend. Kopiëren lukte niet automatisch; gebruik “Kopieer tekst”.';return}
+    const url='mailto:?subject='+encodeURIComponent(m.subject||'')+'&body='+encodeURIComponent(t.replace(/\n/g,'\r\n'));try{const a=document.createElement('a');a.href=url;a.target='_top';a.rel='noopener';document.body.append(a);a.click();a.remove()}catch(err){location.href=url}
+    msg.textContent=ok?'Je mail-app wordt geopend met de briefing als tekst. Wil je de opmaak met tabellen en rode stroompunten? Selecteer de tekst in je mail (⌘A) en plak (⌘V): de opgemaakte versie staat op je klembord.':'Je mail-app wordt geopend met de briefing als tekst.';return}
   if(k==='txt'){const t=modelText(m);try{await navigator.clipboard.writeText(t);msg.textContent='Tekst gekopieerd. Je kunt hem in een mail of app plakken.'}catch(err){showText(t)}return}
   if(k==='pdf'){
     b.disabled=true;msg.textContent='PDF maken…';
