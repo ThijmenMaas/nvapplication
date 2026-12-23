@@ -465,7 +465,11 @@ const PT=['','Evenement','Festival','Congres','Livestream','Registratie','Overig
 const PLANF=[['aanwezig','Aankomst Next Visual'],['facil','Stroom en faciliteiten gereed','Alle aangevraagde stroompunten en faciliteiten beschikbaar'],['start','Start productie'],['eind','Einde productie']];
 const mountsOf=c=>Array.isArray(c.mounts)?c.mounts:(c.mount?[c.mount]:[]);
 const setMounts=(c,a)=>{c.mounts=a;delete c.mount};
-const POSL=[['Front booth','10mm'],['FOH zoom','70-200mm'],['FOH wide','16-35mm'],['Roaming booth','12mm']];const normLens=v=>{const t=(v||'').trim();const n=t.replace(/,/g,'.').match(/\d+(?:\.\d+)?/g);if(!n)return t;return (n.length>1?n[0]+'-'+n[1]:n[0])+'mm'};
+const POSL=[['Front booth','10mm'],['FOH zoom','70-200mm'],['FOH wide','16-35mm'],['Roaming booth','12mm']];const normLens=v=>{const t=(v||'').trim();if(!t)return t;const x=t.replace(/,/g,'.').replace(/\bf\s*\/?\s*\d+(?:\.\d+)?\b/gi,' ');
+  let n=x.match(/\d+(?:\.\d+)?/g);if(!n)return t;
+  if(n.length===1&&/^\d{4,5}$/.test(n[0])){const d=n[0];n=[d.slice(0,2),d.slice(2)]}
+  const w=x.replace(/\d+(?:\.\d+)?/g,' ').replace(/\bmm\b/gi,' ').replace(/[-–—]/g,' ').replace(/\s+/g,' ').trim();
+  return (n.length>1?n[0]+'-'+n[1]:n[0])+'mm'+(w?' '+w:'')};
 const posLens=p=>(POSL.find(x=>x[0]===p)||[])[1]||'';
 const stName=(j,st)=>((st.naam||'').trim()||'Stage '+(listOf(j,st).indexOf(st)+1)).toLocaleUpperCase('nl-NL');
 const isMob=c=>(c.type||(c.operator?'mobiel':'statisch'))==='mobiel';
