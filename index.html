@@ -613,7 +613,7 @@ function renderView(j){
   ${rest.length?out:'<div class="card empty">Nog niets ingevuld. Klik op Bewerken om te beginnen.</div>'}
 ${mediaHTML(j)}`;
 }
-const vOpen=new Set(),eOpen=new Set();
+const vOpen=new Set(),eOpen=new Set(),eShut=new Set();
 function foldGroups(j){
   const kids=[...det.children];let cur=null;
   kids.forEach(el=>{
@@ -632,7 +632,7 @@ function foldGroups(j){
 function askFocus(){if(filt!=='ask'||!sel)return;
   if(editMode){eOpen.add('ans');const a=$('#c-ans'),h=$('#c-hero');if(a&&h&&h.nextElementSibling!==a)h.after(a);return}
   const ds=[...det.querySelectorAll('.vgd')],k=ds.find(x=>x.dataset.k===sel+'|Klant');if(!k)return;k.open=true;vOpen.add(k.dataset.k);if(ds[0]!==k)ds[0].before(k)}
-det.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('ecol')){d.open?eOpen.add(d.dataset.ek):eOpen.delete(d.dataset.ek);return}if(!d.classList||!d.classList.contains('vgd'))return;d.open?vOpen.add(d.dataset.k):vOpen.delete(d.dataset.k)},true);
+det.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('ecol')){d.open?eOpen.add(d.dataset.ek):eOpen.delete(d.dataset.ek);if(d.dataset.ek==='loc'&&!d.open)eShut.add(sel);return}if(!d.classList||!d.classList.contains('vgd'))return;d.open?vOpen.add(d.dataset.k):vOpen.delete(d.dataset.k)},true);
 function goEdit(id){editMode=true;{const t=document.getElementById(id||'');const k={'c-loc':'loc','c-ans':'ans','c-plan':'plan'}[id];if(k)eOpen.add(k)}renderDet();const c=document.getElementById(id||'c-hero');if(c){c.scrollIntoView({block:'start'});const f=c.querySelector('input,select,textarea');f&&f.focus({preventScroll:true})}}
 function renderDet(){
   app.classList.toggle('open',!!sel);
@@ -662,7 +662,7 @@ function renderDet(){
     <div class="fi">${F('klant','Klant / opdrachtgever')}${kindF(j)}${F('datum','Datum','date')}${F('einddatum','Einddatum (optioneel)','date')}</div>
   </div>
 
-  <details class="card ecol" id="c-loc" data-ek="loc" ${eOpen.has('loc')?'open':''}>
+  <details class="card ecol" id="c-loc" data-ek="loc" ${eOpen.has('loc')||(!(j.locatie||'').trim()&&!eShut.has(sel))?'open':''}>
     <summary><h2>Locatie en contact <small id="maps"></small></h2><span class="vchev" aria-hidden="true"></span></summary>
     <div class="fi">${F('locatie','Locatie / venue')}${F('adres','Adres')}${F('contact','Contactpersoon')}${F('telefoon','Telefoon contact','tel')}${F('bezoek','Locatiebezoek (optioneel)','date')}</div>
     <div class="locsug" id="locsug" aria-live="polite">${locSugHTML(j)}</div>
