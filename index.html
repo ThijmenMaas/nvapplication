@@ -1001,7 +1001,8 @@ det.addEventListener('click',async e=>{
 });
 function addGear(g){const sq=`.gnew[data-g="${g}"]`,i=det.querySelector(sq),j=jobs[sel];if(!i||!j||!i.value.trim())return;const it={id:uid(),tekst:i.value.trim(),aantal:'1',ok:false};if(g)it.stage=g;j.gear.push(it);save(sel);renderDet();const n=det.querySelector(sq);n&&n.focus()}
 det.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-a=edit],tr[data-pkr],tr[data-media],tr[data-gl],tr[data-script]')){e.preventDefault();e.target.click();return}if(e.target.classList.contains('gnew')&&e.key==='Enter'){e.preventDefault();addGear(e.target.dataset.g)}});
-det.addEventListener('change',e=>{const el=e.target;if(el.dataset.k!=='lens'||!el.dataset.i||!el.dataset.s)return;const j=jobs[sel];const st=j&&findSt(j,el.dataset.s);const c=st&&st.cams.find(x=>x.id===el.dataset.i);if(!c)return;const n=normLens(el.value);if(n!==el.value){el.value=n;c.lens=n;save(sel);renderList()}});
+const capWords=v=>(v||'').trim().replace(/\s+/g,' ').replace(/(^|\s)(ij|\p{Ll})/gu,(m,a,b)=>a+(b==='ij'?'IJ':b.toLocaleUpperCase('nl-NL')));
+det.addEventListener('change',e=>{const el=e.target;if(el.dataset.f==='naam'&&sel&&jobs[sel]){const n=capWords(el.value);if(n!==el.value){el.value=n;jobs[sel].naam=n;save(sel);renderList();if(view==='home')renderHome()}return}if(el.dataset.k!=='lens'||!el.dataset.i||!el.dataset.s)return;const j=jobs[sel];const st=j&&findSt(j,el.dataset.s);const c=st&&st.cams.find(x=>x.id===el.dataset.i);if(!c)return;const n=normLens(el.value);if(n!==el.value){el.value=n;c.lens=n;save(sel);renderList()}});
 det.addEventListener('input',e=>{
   const el=e.target,j=jobs[sel];if(!j||el.classList.contains('gnew'))return;
   const v=el.type==='checkbox'?el.checked:el.value;
