@@ -418,7 +418,7 @@ claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claud
 <datalist id="dl-stock"></datalist>
 <datalist id="dl-crew"></datalist>
 <div class="bv" id="bv" hidden role="dialog" aria-label="Briefing">
-<div class="bvbar"><div class="seg" role="group" aria-label="Soort briefing"><button data-b="intern" aria-pressed="true">Interne briefing</button><button data-b="klant" aria-pressed="false">Klantbriefing</button></div><span class="sp"></span><button class="btn p" data-b="pdf">Download PDF</button><button class="btn" data-b="txt">Kopieer tekst</button><button class="btn" data-b="close">Sluiten</button></div>
+<div class="bvbar"><div class="seg" role="group" aria-label="Soort briefing"><button data-b="intern" aria-pressed="true">Interne briefing</button><button data-b="klant" aria-pressed="false">Klantbriefing</button></div><span class="sp"></span><button class="btn p" data-b="mail" hidden>Open in mail</button><button class="btn p" data-b="pdf">Download PDF</button><button class="btn" data-b="txt">Kopieer tekst</button><button class="btn" data-b="close">Sluiten</button></div>
 <div class="bvmsg" id="bvmsg" aria-live="polite"></div>
 <div class="doc" id="doc"></div>
 </div>
@@ -859,6 +859,18 @@ function model(j,kind){if(kind==='klant')return mailModel(j);
   }else S.push({h:'Vragen',text:'Heeft u vragen over deze briefing of kunnen bepaalde voorzieningen niet geregeld worden? Laat het ons dan zo snel mogelijk weten.'});
   return {kind:K?'Technische briefing':'Interne productiebriefing',title:j.naam||'Productie',date:'Opgesteld op '+new Date().toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}),sections:S};
 }
+function mailInline(m){const F="font-family:Arial,Helvetica,sans-serif;",TX=F+"font-size:14px;line-height:1.5;color:#1b1b1b;",RED='#be1823',NAV='#0a131d';
+  const e=v=>esc(String(v==null?'':v)),li=t=>typeof t==='string'?e(t):(t.b?`<b>${e(t.b)}:</b> `:'')+e(t.t)+(t.p?` <b style="color:${RED};white-space:nowrap">(${e(t.p)})</b>`:'');
+  let h=`<div style="${TX}max-width:680px">`;
+  m.sections.forEach(x=>{
+    if(x.h)h+=`<p style="${F}font-size:15px;font-weight:bold;color:${NAV};margin:20px 0 6px;padding-left:8px;border-left:4px solid ${RED}">${e(x.h)}</p>`;
+    if(x.intro)h+=`<p style="${TX}margin:0 0 8px">${e(x.intro)}</p>`;
+    if(x.pgroups){x.pgroups.forEach(g=>{h+=`<p style="${F}font-size:17px;font-weight:bold;color:${NAV};margin:14px 0 6px">${e(g.label)}${g.live?` <span style="font-size:14px;font-weight:normal;color:#555">– live geschakeld</span>`:''}</p>`+
+      `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;max-width:680px;margin:0 0 10px"><tr><th style="${F}font-size:13px;background:${NAV};color:#fff;text-align:left;padding:7px 8px;width:36px">#</th><th style="${F}font-size:13px;background:${NAV};color:#fff;text-align:left;padding:7px 8px">Positie</th><th style="${F}font-size:13px;background:${NAV};color:#fff;text-align:right;padding:7px 8px">Stroom</th></tr>`+
+      g.items.map((o,i)=>`<tr><td style="${TX}padding:7px 8px;border-bottom:1px solid #e4e4e4">${i+1}.</td><td style="${TX}padding:7px 8px;border-bottom:1px solid #e4e4e4">${e(o.t)}</td><td style="${TX}padding:7px 8px;border-bottom:1px solid #e4e4e4;text-align:right;white-space:nowrap"><b style="color:${RED}">${o.n} ${o.n===1?'stroompunt':'stroompunten'}</b></td></tr>`).join('')+`</table>`});if(x.after)h+=`<p style="${TX}margin:6px 0 8px">${e(x.after)}</p>`}
+    else if(x.list)h+=`<ul style="${TX}margin:0 0 8px;padding-left:20px">${x.list.map(t=>`<li style="margin:3px 0">${li(t)}</li>`).join('')}</ul>`;
+    else if(x.text)h+=`<p style="${TX}margin:0 0 10px">${e(x.text).replace(/\n/g,'<br>')}</p>`});
+  return h+'</div>'}
 const liH=t=>typeof t==='string'?esc(t):(t.b?`<b>${esc(t.b)}:</b> `:'')+esc(t.t);
 function docHTML(m){
   if(m.mail)return `<div class="dh"><img src="logo.png" alt="Next Visual videoproductions"><div><div class="dk">${esc(m.kind)}</div>${m.date?`<div class="dd">${esc(m.date)}</div>`:''}</div></div><div class="dbd mailb"><div class="subj"><span>Onderwerp</span>${esc(m.subject)}</div>${m.sections.map(x=>`${x.h?`<h3>${esc(x.h)}</h3>`:''}${x.intro?`<p>${esc(x.intro)}</p>`:''}${x.pgroups?x.pgroups.map(g=>{const tot=g.items.reduce((a,o)=>a+o.n,0);return `<h4 class="pgh">${esc(g.label)}${g.live?' <span class="pgl2">– live geschakeld</span>':''}</h4><table class="ctab"><thead><tr><th style="width:44px">#</th><th>Positie</th><th class="cst">Stroom</th></tr></thead><tbody>${g.items.map((o,oi)=>`<tr><td>${oi+1}.</td><td>${esc(o.t)}</td><td class="cst"><b>${o.n} ${o.n===1?'stroompunt':'stroompunten'}</b></td></tr>`).join('')}</tbody></table>`}).join('')+(x.after?`<p>${esc(x.after)}</p>`:''):x.groups?`<ul class="grp">${x.groups.map(g=>`<li><b>${esc(g.label)}</b><ol>${g.items.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></li>`).join('')}</ul>`:x.list?`<ul>${x.list.map(t=>t&&t.p?`<li class="hasp"><b class="lpw">${esc(t.p)}</b>${liH(t)}</li>`:`<li>${liH(t)}</li>`).join('')}</ul>`:x.text?`<p class="pre">${esc(x.text)}</p>`:''}`).join('')}</div>`;
@@ -873,7 +885,7 @@ function modelText(m){
   m.sections.forEach(x=>{L.push(x.h.toUpperCase());if(x.intro)L.push(x.intro);if(x.kv)x.kv.forEach(r=>L.push(r[0]+': '+r[1]));if(x.rows){x.rows.forEach((r,ri)=>L.push((x.check?(x.checked&&x.checked[ri]?'[x] ':'[ ] '):'- ')+r.filter(Boolean).join(' · ')));if(x.foot)L.push(x.foot.filter(Boolean).join(': '))}if(x.text)L.push(x.text);if(x.list)x.list.forEach(t=>L.push('- '+t));L.push('')});
   return L.join('\n');
 }
-function renderBrief(){const j=jobs[sel];if(!j)return closeBrief();document.querySelectorAll('#bv [data-b=intern],#bv [data-b=klant]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===bkind));$('#doc').innerHTML=docHTML(model(j,bkind))}
+function renderBrief(){const j=jobs[sel];if(!j)return closeBrief();document.querySelectorAll('#bv [data-b=intern],#bv [data-b=klant]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===bkind));$('#bv [data-b=mail]').hidden=bkind!=='klant';$('#doc').innerHTML=docHTML(model(j,bkind))}
 function askRecipient(j,k){const msg=$('#bvmsg');msg.innerHTML=`<form class="rq" id="rq"><label for="rcpt">Naar wie gaat deze mail? <span class="auto">Voornaam voor de aanhef (“Beste …,”).</span></label><div class="rqr"><input class="in" id="rcpt" autocomplete="off" placeholder="Voornaam ontvanger" value="${esc(j.ontvanger||(j.contact||'').split(' ')[0]||'')}"><button class="btn p" type="submit" data-b="rcpt" data-go="${k}">${k==='pdf'?'Maak PDF':'Kopieer tekst'}</button><button class="btn" type="button" data-b="rcancel">Annuleer</button></div></form>`;$('#rq').addEventListener('submit',e=>{e.preventDefault()});const i=$('#rcpt');i.focus();i.select()}
 function openBrief(k){bkind=k;$('#bvmsg').textContent=k==='klant'?'De mail aan de klant, opgebouwd uit deze klus. Met Kopieer tekst plak je hem zo in je mail, inclusief onderwerpregel.':'Alleen voor intern gebruik.';$('#bv').hidden=false;document.body.style.overflow='hidden';renderBrief();$('#bv [data-b=close]').focus()}
 function closeBrief(){$('#bv').hidden=true;document.body.style.overflow=''}
@@ -926,10 +938,15 @@ $('#bv').addEventListener('click',async e=>{
   if(k==='close')return closeBrief();
   if(k==='intern'||k==='klant'){openBrief(k);return}
   if(!j)return;
-  if((k==='pdf'||k==='txt')&&bkind==='klant'&&!b.dataset.ok){askRecipient(j,k);return}
+  if((k==='pdf'||k==='txt'||k==='mail')&&bkind==='klant'&&!b.dataset.ok){askRecipient(j,k);return}
   if(k==='rcpt'){const i=$('#rcpt');const n=i&&i.value.trim();if(!n){i&&i.focus();return}j.ontvanger=n;save(sel);renderBrief();const go=$(`#bv [data-b="${b.dataset.go}"]`);go.dataset.ok=1;go.click();delete go.dataset.ok;return}
   if(k==='rcancel'){msg.textContent='Export geannuleerd.';return}
   const m=model(j,bkind);
+  if(k==='mail'){const html=mailInline(m),t=modelText(m).replace(/^Onderwerp:.*\n\n?/,'');let ok=false;
+    try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})]);ok=true}}catch(err){}
+    if(!ok){try{const d=document.createElement('div');d.contentEditable='true';d.style.cssText='position:fixed;left:-9999px;top:0;background:#fff';d.innerHTML=html;document.body.append(d);const r=document.createRange();r.selectNodeContents(d);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);ok=document.execCommand('copy');sl.removeAllRanges();d.remove()}catch(err){}}
+    const url='mailto:?subject='+encodeURIComponent(m.subject||'');try{const a=document.createElement('a');a.href=url;a.target='_top';a.rel='noopener';document.body.append(a);a.click();a.remove()}catch(err){location.href=url}
+    msg.textContent=ok?'Je mail-app wordt geopend. De briefing staat op je klembord: plak hem in het bericht (⌘V of Ctrl+V of lang drukken → Plak).':'Je mail-app wordt geopend. Kopiëren lukte niet automatisch; gebruik “Kopieer tekst”.';return}
   if(k==='txt'){const t=modelText(m);try{await navigator.clipboard.writeText(t);msg.textContent='Tekst gekopieerd. Je kunt hem in een mail of app plakken.'}catch(err){showText(t)}return}
   if(k==='pdf'){
     b.disabled=true;msg.textContent='PDF maken…';
