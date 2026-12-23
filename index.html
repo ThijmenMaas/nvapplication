@@ -863,7 +863,7 @@ function model(j,kind){if(kind==='klant')return mailModel(j);
 }
 function mailInline(m){const F="font-family:Arial,Helvetica,sans-serif;",TX=F+"font-size:14px;line-height:1.5;color:#1b1b1b;",RED='#be1823',NAV='#0a131d';
   const e=v=>esc(String(v==null?'':v)),li=t=>typeof t==='string'?e(t):(t.b?`<b>${e(t.b)}:</b> `:'')+e(t.t)+(t.p?` <b style="color:${RED};white-space:nowrap">(${e(t.p)})</b>`:'');
-  const logo=/^https:/.test(location.href)&&!(window.claude&&window.claude.use)?new URL('logo.png',location.href).href:'';
+  const logo=/github\.io$/.test(location.hostname)?new URL('logo.png',location.href).href:'https://thijmenmaas.github.io/nvapplication/logo.png';
   let h=`<div style="background:#ffffff;max-width:720px"><table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;background:${NAV};border-bottom:4px solid ${RED}"><tr><td style="padding:16px 22px;background:${NAV}">${logo?`<img src="${logo}" alt="Next Visual videoproductions" height="56" style="height:56px;width:auto;display:block">`:`<span style="${F}font-size:22px;font-weight:900;color:#bdbdbd">NEXT <span style="color:${RED}">V</span>ISUAL</span>`}</td><td align="right" style="padding:16px 22px;background:${NAV};${F}font-size:15px;font-weight:bold;color:#ffffff;text-transform:uppercase;letter-spacing:.02em">${e(m.kind||'')}</td></tr></table><div style="${TX}padding:22px 24px;background:#ffffff">`;
   m.sections.forEach(x=>{
     if(x.h)h+=`<p style="${F}font-size:15px;font-weight:bold;color:${NAV};margin:20px 0 6px;padding-left:8px;border-left:4px solid ${RED}">${e(x.h)}</p>`;
