@@ -267,6 +267,7 @@ body.v-agenda .kv{display:none}body.v-home #stockbtn{display:none}
  .stk thead{display:none}.stk,.stk tbody,.stk tr,.stk td{display:block}.stk tr{position:relative;padding:10px 0 10px 34px;border-bottom:1px solid var(--line)}.stk td{border:0;padding:2px 0}
  .stk td.cno{position:absolute;left:4px;top:10px;padding:0}.stk td[data-l]:not(:empty)::before{content:attr(data-l)': ';color:var(--mute);font-size:13px}.stk td:empty{display:none}
 }
+.ecol>summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer;margin:-4px 0;padding:4px 0}.ecol>summary::-webkit-details-marker{display:none}.ecol>summary h2{margin:0;flex:1}.ecol[open]>summary{margin-bottom:14px}.ecol>summary:focus-visible{outline:2px solid var(--grey);outline-offset:4px;border-radius:6px}.ecol[open] .vchev{transform:rotate(-135deg);margin-top:6px}
 .lgh{display:flex;align-items:baseline;gap:8px;margin:14px 2px 6px}.lgh:first-child{margin-top:2px}.lgh h3{margin:0;font:900 15px Roboto,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--rec2)}.lgh span{color:var(--mute);font-size:13px}.lback{margin-left:auto;border:0;background:transparent;color:var(--grey);font-weight:600;cursor:pointer}.tico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claude-radius:10px;--claude-height:44px;--claude-font-family:Roboto,sans-serif}
 .lbl{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute)}
@@ -434,6 +435,8 @@ const days=s=>{const d=pd(s);return d?Math.round((d-pd(today()))/864e5):null};
 const cdTxt=n=>n==null?'':n===0?'Vandaag':n===1?'Morgen':n>1?'Over '+n+' dagen':n===-1?'Gisteren':(-n)+' dagen geleden';
 const ST={optie:'Optie',bevestigd:'Bevestigd',edit:'Edit',afgerond:'Afgerond'};
 const narrow=matchMedia('(max-width:860px)');
+const newCamObj=()=>({id:uid(),positie:'',camera:'',lens:'',aansluiting:'',type:'statisch',operator:''});
+const ensureStage=j=>{if(isMC(j)&&!(j.stages||[]).length&&!split(j)){j.stages=[{id:uid(),naam:'',cams:[newCamObj()]}];return true}return false};
 const blank=()=>({kind:'multicam',script:false,gearlist:[],naam:'Nieuwe klus',klant:'',datum:today(),einddatum:'',aanwezig:'',start:'',eind:'',status:'optie',ptype:'',opbouw:'',facil:'',klaar:'',locatie:'',adres:'',contact:'',telefoon:'',notities:'',klantnotes:'',stages:[],faciliteiten:[],team:[],gear:[],plan:[],links:[],updated:Date.now()});
 const LISTS=['team','gear','plan','links','faciliteiten','gearlist'];
 const CYC={optie:'bevestigd',bevestigd:'edit',edit:'afgerond',afgerond:'optie'};
@@ -462,6 +465,7 @@ const PT=['','Evenement','Festival','Congres','Livestream','Registratie','Overig
 const PLANF=[['aanwezig','Aankomst Next Visual'],['facil','Stroom en faciliteiten gereed','Alle aangevraagde stroompunten en faciliteiten beschikbaar'],['start','Start productie'],['eind','Einde productie']];
 const mountsOf=c=>Array.isArray(c.mounts)?c.mounts:(c.mount?[c.mount]:[]);
 const setMounts=(c,a)=>{c.mounts=a;delete c.mount};
+const POSL=[['Front booth','10mm'],['FOH zoom','70-200mm'],['FOH wide','16-35mm'],['Roaming booth','12mm']];const posLens=p=>(POSL.find(x=>x[0]===p)||[])[1]||'';
 const stName=(j,st)=>((st.naam||'').trim()||'Stage '+(listOf(j,st).indexOf(st)+1)).toLocaleUpperCase('nl-NL');
 const isMob=c=>(c.type||(c.operator?'mobiel':'statisch'))==='mobiel';
 const pwr=(c,st)=>isMob(c)?0:!st.live?1:c.aansluiting==='Draadloos'?2:c.aansluiting==='Bekabeld'&&String(c.camera||'').trim().toUpperCase()==='FX3'?2:1;
@@ -548,7 +552,7 @@ function simpleEdit(j){
       <button class="btn p" data-a="view">Klaar met bewerken</button><button class="btn" data-a="dup">Dupliceer</button><button class="btn d" data-a="del">Verwijder</button></div>
     <input class="ttl" data-f="naam" value="${esc(j.naam)}" aria-label="Naam van de klus" placeholder="Naam van de klus">
     <div class="when"><span class="svd" id="svd">${mode==='db'?'Opgeslagen':mode==='local'?'Wordt alleen in deze browser bewaard':''}</span></div>
-    <div class="fi">${kindF(j)}${F('datum','Datum','date')}${F('einddatum','Einddatum (meerdaags)','date')}${F('locatie','Locatie')}${F('adres','Adres')}</div>
+    <div class="fi">${kindF(j)}${F('datum','Datum','date')}${F('einddatum','Einddatum (optioneel)','date')}${F('locatie','Locatie')}${F('adres','Adres')}</div>
   </div>
   ${j.kind==='premovie'?`<div class="card" id="c-script"><h2>Script</h2><div class="ansr" style="border:0"><span>Is het script klaar?</span><div class="seg yn3" role="group" aria-label="Script klaar"><button data-a="script" data-v="ja" aria-pressed="${!!j.script}">Ja</button><button data-a="script" data-v="nee" aria-pressed="${!j.script}">Nee</button></div></div></div>`:''}
   <div class="card" id="c-gl"><h2>Gearlijst <small>${(j.gearlist||[]).length} items</small></h2>
@@ -590,7 +594,7 @@ function renderView(j){
   ${rest.length?out:'<div class="card empty">Nog niets ingevuld. Klik op Bewerken om te beginnen.</div>'}
 ${mediaHTML(j)}`;
 }
-const vOpen=new Set();
+const vOpen=new Set(),eOpen=new Set();
 function foldGroups(j){
   const kids=[...det.children];let cur=null;
   kids.forEach(el=>{
@@ -605,8 +609,8 @@ function foldGroups(j){
     }else if(cur&&el!==cur.parentElement)cur.appendChild(el);
   });
 }
-det.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('vgd'))return;d.open?vOpen.add(d.dataset.k):vOpen.delete(d.dataset.k)},true);
-function goEdit(id){editMode=true;renderDet();const c=document.getElementById(id||'c-hero');if(c){c.scrollIntoView({block:'start'});const f=c.querySelector('input,select,textarea');f&&f.focus({preventScroll:true})}}
+det.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('ecol')){d.open?eOpen.add(d.dataset.ek):eOpen.delete(d.dataset.ek);return}if(!d.classList||!d.classList.contains('vgd'))return;d.open?vOpen.add(d.dataset.k):vOpen.delete(d.dataset.k)},true);
+function goEdit(id){editMode=true;{const t=document.getElementById(id||'');const k={'c-loc':'loc','c-ans':'ans','c-plan':'plan'}[id];if(k)eOpen.add(k)}renderDet();const c=document.getElementById(id||'c-hero');if(c){c.scrollIntoView({block:'start'});const f=c.querySelector('input,select,textarea');f&&f.focus({preventScroll:true})}}
 function renderDet(){
   app.classList.toggle('open',!!sel);
   const j=jobs[sel];
@@ -632,12 +636,12 @@ function renderDet(){
     </div>
     <input class="ttl" data-f="naam" value="${esc(j.naam)}" aria-label="Naam van de klus" placeholder="Naam van de klus">
     <div class="when"><span class="big" id="h-date"></span><span class="cdb" id="h-cd"></span><span class="svd" id="svd">${mode==='db'?'Opgeslagen':mode==='local'?'Wordt alleen in deze browser bewaard':''}</span></div>
-    <div class="fi">${F('klant','Klant / opdrachtgever')}${kindF(j)}${F('datum','Datum','date')}${F('einddatum','Einddatum (meerdaags)','date')}</div>
+    <div class="fi">${F('klant','Klant / opdrachtgever')}${kindF(j)}${F('datum','Datum','date')}${F('einddatum','Einddatum (optioneel)','date')}</div>
   </div>
 
-  <div class="card" id="c-loc">
-    <h2>Locatie en contact <small id="maps"></small></h2>
-    <div class="fi">${F('locatie','Locatie / venue')}${F('adres','Adres')}${F('contact','Contactpersoon')}${F('telefoon','Telefoon contact','tel')}${F('bezoek','Locatiebezoek (datum)','date')}</div>
+  <details class="card ecol" id="c-loc" data-ek="loc" ${eOpen.has('loc')?'open':''}>
+    <summary><h2>Locatie en contact <small id="maps"></small></h2><span class="vchev" aria-hidden="true"></span></summary>
+    <div class="fi">${F('locatie','Locatie / venue')}${F('adres','Adres')}${F('contact','Contactpersoon')}${F('telefoon','Telefoon contact','tel')}${F('bezoek','Locatiebezoek (optioneel)','date')}</div>
     <h3 class="sub3">Faciliteiten aangevraagd bij de locatie</h3>
     <p class="auto" id="fcauto"></p>
     <div class="rows">${j.faciliteiten.map(f=>`<div class="row fc">${R('faciliteiten',f,'tekst','Faciliteit, bijv. internetaansluiting of parkeerplek')}${R('faciliteiten',f,'aantal','Aantal')}${X('faciliteiten',f)}</div>`).join('')}</div>
@@ -645,35 +649,35 @@ function renderDet(){
     <div class="fi" style="margin-top:14px">
     <label class="f w"><span>Aandachtspunten voor de locatie <span class="tag k">komt in klantbriefing</span></span><textarea class="in" data-f="klantnotes" placeholder="Bijv. laad- en losplek, toegang tot de zaal, contact met de technicus">${esc(j.klantnotes)}</textarea></label>
     <label class="f w"><span>Interne opmerkingen <span class="tag">alleen intern</span></span><textarea class="in" data-f="notities" placeholder="Eten, parkeren, accreditatie, afspraken met de crew">${esc(j.notities)}</textarea></label></div>
-  </div>
+  </details>
 
-  <div class="card" id="c-ans">
-    <h2>Antwoorden klant <small>${openQs(j).length?openQs(j).length+' open':'alles beantwoord'}</small></h2>
+  <details class="card ecol" id="c-ans" data-ek="ans" ${eOpen.has('ans')?'open':''}>
+    <summary><h2>Antwoorden klant <small>${openQs(j).length?openQs(j).length+' open':'alles beantwoord'}</small></h2><span class="vchev" aria-hidden="true"></span></summary>
     <p class="auto">Wat je hier invult, past de klantbriefing en de paklijst vanzelf aan. Beantwoorde vragen worden niet meer gesteld.</p>
     <div class="ansl">${ansQs(j).map(([k,q])=>`<div class="ansr"><span>${esc(q)}</span><div class="seg yn3" role="group" aria-label="${esc(q)}">${[['ja','Ja'],['nee','Nee'],['','Open']].map(([v,l])=>`<button data-a="ans" data-k="${k}" data-v="${v}" aria-pressed="${(ansOf(j)[k]||'')===v}">${l}</button>`).join('')}</div>${k==='laser'&&ansOf(j).laser==='ja'?`<input class="in" data-ans="laserNote" value="${esc(ansOf(j).laserNote)}" placeholder="Afspraken over de lasers (optioneel)">`:''}${k==='foh'&&ansOf(j).foh==='nee'?`<input class="in" data-ans="fohNote" value="${esc(ansOf(j).fohNote)}" placeholder="Afgesproken regieplek, bijv. naast het podium links">`:''}${k==='audio'&&ansOf(j).audio==='nee'?'<span class="auto">Er komt een back-up audiorecorder op de paklijst en we vragen 4x XLR.</span>':''}</div>`).join('')}</div>
     <label class="f w" style="margin-top:10px">Notitie<textarea class="in" data-ans="note" placeholder="Overige afspraken met de klant">${esc(ansOf(j).note)}</textarea></label>
-  </div>
+  </details>
 
-  <div class="card" id="c-plan">
-    <h2>Opbouwplanning <small>komt in beide briefings</small></h2>
+  <details class="card ecol" id="c-plan" data-ek="plan" ${eOpen.has('plan')?'open':''}>
+    <summary><h2>Opbouwplanning <small>komt in beide briefings</small></h2><span class="vchev" aria-hidden="true"></span></summary>
     <div class="fi" style="margin-bottom:12px">${F('facilDatum','Stroom gereed op (datum)','date')}</div>
     ${split(j)?`<p class="auto">Lege tijden op dag 2 en later nemen de tijd van dag 1 over.</p><div class="scroll"><table class="pt"><thead><tr><th></th>${dayList(j).map((l,i)=>`<th>${esc(dayLabel(j,i))}</th>`).join('')}</tr></thead><tbody>${PLANF.map(([k,l])=>`<tr><th scope="row">${esc(l)}</th>${dayList(j).map((x,i)=>`<td><input class="in" type="time" ${i?`data-dp="${i+1}" data-k="${k}" value="${esc((j.dayPlan&&j.dayPlan[i+1]&&j.dayPlan[i+1][k])||'')}"`:`data-f="${k}" value="${esc(j[k])}"`} aria-label="${esc(l)} ${esc(dayLabel(j,i))}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     :`<div class="pg"><div class="fi">${PLANF.map(([k,l])=>F(k,l,'time')).join('')}</div><ol class="tline" id="tline"></ol></div>`}
-  </div>
+  </details>
 
   <div class="card" id="c-cam">
     <h2>Stages <small>${split(j)&&curDay==='tot'?'overzicht van alle dagen':!curStages(j).length?'':curStages(j).length+(curStages(j).length===1?' stage':' stages')+(split(j)?' op '+esc(dayLabel(j,curDay)):'')}</small></h2>
     ${nDays(j)>1?`<div class="same"><span class="lq">Zijn alle ${nDays(j)} dagen hetzelfde?</span><div class="seg yn" role="group" aria-label="Alle dagen hetzelfde"><button data-a="same" data-v="1" aria-pressed="${j.sameSetup!==false}">Ja</button><button data-a="same" data-v="0" aria-pressed="${j.sameSetup===false}">Nee</button></div><span class="auto">${j.sameSetup===false?'Elke dag heeft een eigen opzet.':'Deze opzet geldt voor alle dagen.'}</span></div>`:''}
     ${split(j)?`<div class="dtabs" role="tablist">${dayList(j).map((l,i)=>`<button role="tab" data-a="day" data-v="${i}" aria-selected="${curDay===i}">${esc(dayLabel(j,i))}</button>`).join('')}<button role="tab" data-a="day" data-v="tot" aria-selected="${curDay==='tot'}">Totaal</button></div>`:''}
     ${split(j)&&curDay==='tot'?totalView(j):curStages(j).map(st=>{const C=(c,k,ph,ex='')=>`<input class="in" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="${k}" value="${esc(c[k])}" placeholder="${ph}" aria-label="${ph}" ${ex}>`;return `<div class="stg">
-      <div class="sh"><input class="in sn" data-s="${esc(st.id)}" data-k="naam" value="${esc(st.naam)}" placeholder="Naam van de stage" aria-label="Naam van de stage"><span class="sc" data-sp="${esc(st.id)}"></span><button class="x" data-a="rmstage" data-s="${esc(st.id)}" aria-label="Stage verwijderen" title="Stage verwijderen">×</button></div>
+      <div class="sh"><input class="in sn" data-s="${esc(st.id)}" data-k="naam" value="${esc(st.naam)}" placeholder="Naam stage, bijv. MAIN" aria-label="Naam van de stage"><span class="sc" data-sp="${esc(st.id)}"></span><button class="x" data-a="rmstage" data-s="${esc(st.id)}" aria-label="Stage verwijderen" title="Stage verwijderen">×</button></div>
       <div class="crew"><span class="lq">Crew</span>${j.team.filter(m=>m.naam).map(m=>`<button class="chipb" data-a="crew" data-s="${esc(st.id)}" data-v="${esc(m.id)}" aria-pressed="${(st.crew||[]).includes(m.id)}">${esc(m.naam)}${m.functie?` <small>${esc(m.functie)}</small>`:''}</button>`).join('')||'<span class="auto">Voeg eerst crew toe bij Team, dan kies je hier wie op deze stage staat.</span>'}</div>
       <div class="lv"><span class="lq">Wordt deze stage live geschakeld?</span><div class="seg yn" role="group" aria-label="Live geschakeld"><button data-a="live" data-v="1" data-s="${esc(st.id)}" aria-pressed="${st.live===true}">Ja</button><button data-a="live" data-v="0" data-s="${esc(st.id)}" aria-pressed="${st.live===false}">Nee</button></div>
       ${st.live?`<label class="f">Positie regie<input class="in" data-s="${esc(st.id)}" data-k="regie" value="${esc(st.regie)}" placeholder="Bijv. een plek in de FOH"></label><span class="lh">ATEM switcher, korte SDI-kabels, LaCie SSD en SDI-monitor staan op de paklijst bij deze stage. Op de regiepositie vragen we 8 stroompunten aan.</span>`:''}</div>
       <h3 class="csub">Camerastandpunten</h3>
       <div class="rows">
       ${st.cams.length?`<div class="row cam ${st.live?'lc':''} rh cind"><span>Positie</span><span>Type camera</span><span>Type lens</span>${st.live?'<span>Aansluiting</span>':''}<span>Opstelling</span><span></span></div>`:''}
-      ${st.cams.map((c,ci)=>`<div class="cc"><span class="cnum">${ci+1}.</span><div class="ccb"><div class="row cam ${st.live?'lc':''}">${C(c,'positie','Positie')}${(()=>{const oth=c.camOther||(c.camera&&!['FX3','FX6'].includes(c.camera));const sv=oth?'anders':(c.camera||'');return `<div class="op"><select class="in" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="camsel" aria-label="Type camera">${[['','Kies camera…'],['FX3','FX3'],['FX6','FX6'],['anders','Anders…']].map(([v,l])=>`<option value="${v}" ${sv===v?'selected':''}>${l}</option>`).join('')}</select>${oth?C(c,'camera','Welke camera?'):''}</div>`})()}${C(c,'lens','Type lens','list="dl-lens"')}${st.live?`<div class="op"><select class="in con-${esc((c.aansluiting||'').split(' ')[0].toLowerCase())}" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="aansluiting" aria-label="Aansluiting">${CON.map(o=>`<option value="${esc(o)}" ${c.aansluiting===o?'selected':''}>${o==='Draadloos'?'Draadloos (transmitter)':o||'Aansluiting…'}</option>`).join('')}</select>${c.aansluiting==='Bekabeld'?`<label class="sdi"><input class="in" type="number" min="1" step="1" inputmode="numeric" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="sdi" value="${esc(c.sdi)}" placeholder="Lengte SDI" aria-label="Lengte SDI-kabel in meters"><span>m</span></label>`:''}</div>`:''}${(()=>{const m=(c.type||(c.operator?'mobiel':'statisch'))==='mobiel';return `<div class="op"><div class="seg" role="group" aria-label="Opstelling"><button data-a="mode" data-v="mobiel" data-s="${esc(st.id)}" data-i="${esc(c.id)}" aria-pressed="${m}">Mobiel</button><button data-a="mode" data-v="statisch" data-s="${esc(st.id)}" data-i="${esc(c.id)}" aria-pressed="${!m}">Statisch</button></div>${m?C(c,'mgear','Benodigde gear','list="dl-mg"'):`<div class="mts">${(mountsOf(c).length?mountsOf(c):['']).map((mv,mi,arr)=>`<div class="mr"><input class="in" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="mounts" data-m="${mi}" value="${esc(mv)}" placeholder="${mi?'Extra mount':'Mount'}" aria-label="Mount ${mi+1}" list="dl-mount">${mi?`<button class="x" data-a="rmmount" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-m="${mi}" aria-label="Mount verwijderen">×</button>`:''}${mi===arr.length-1?`<button class="x madd" data-a="addmount" data-s="${esc(st.id)}" data-i="${esc(c.id)}" aria-label="Extra mount toevoegen" title="Extra mount toevoegen">+</button>`:''}</div>`).join('')}</div>`}</div>`})()}<button class="x" data-a="rmcam" data-s="${esc(st.id)}" data-i="${esc(c.id)}" aria-label="Camera verwijderen">×</button></div><div class="row cam2">${C(c,'bijz','Bijzonderheden')}<span class="pw" data-pw="${esc(c.id)}"></span></div></div></div>`).join('')}
+      ${st.cams.map((c,ci)=>`<div class="cc"><span class="cnum">${ci+1}.</span><div class="ccb"><div class="row cam ${st.live?'lc':''}">${(()=>{const pl=POSL.map(x=>x[0]);const oth=c.posOther||(c.positie&&!pl.includes(c.positie));const sv=oth?'anders':(c.positie||'');return `<div class="op"><select class="in" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="possel" aria-label="Positie">${[['','Kies positie…'],...POSL.map(x=>[x[0],x[0]]),['anders','Zelf invoeren…']].map(([v,l])=>`<option value="${esc(v)}" ${sv===v?'selected':''}>${esc(l)}</option>`).join('')}</select>${oth?C(c,'positie','Welke positie?'):''}</div>`})()}${(()=>{const oth=c.camOther||(c.camera&&!['FX3','FX6'].includes(c.camera));const sv=oth?'anders':(c.camera||'');return `<div class="op"><select class="in" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="camsel" aria-label="Type camera">${[['','Kies camera…'],['FX3','FX3'],['FX6','FX6'],['anders','Anders…']].map(([v,l])=>`<option value="${v}" ${sv===v?'selected':''}>${l}</option>`).join('')}</select>${oth?C(c,'camera','Welke camera?'):''}</div>`})()}${C(c,'lens','Type lens','list="dl-lens"')}${st.live?`<div class="op"><select class="in con-${esc((c.aansluiting||'').split(' ')[0].toLowerCase())}" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="aansluiting" aria-label="Aansluiting">${CON.map(o=>`<option value="${esc(o)}" ${c.aansluiting===o?'selected':''}>${o==='Draadloos'?'Draadloos (transmitter)':o||'Aansluiting…'}</option>`).join('')}</select>${c.aansluiting==='Bekabeld'?`<label class="sdi"><input class="in" type="number" min="1" step="1" inputmode="numeric" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="sdi" value="${esc(c.sdi)}" placeholder="Lengte SDI" aria-label="Lengte SDI-kabel in meters"><span>m</span></label>`:''}</div>`:''}${(()=>{const m=(c.type||(c.operator?'mobiel':'statisch'))==='mobiel';return `<div class="op"><div class="seg" role="group" aria-label="Opstelling"><button data-a="mode" data-v="mobiel" data-s="${esc(st.id)}" data-i="${esc(c.id)}" aria-pressed="${m}">Mobiel</button><button data-a="mode" data-v="statisch" data-s="${esc(st.id)}" data-i="${esc(c.id)}" aria-pressed="${!m}">Statisch</button></div>${m?C(c,'mgear','Benodigde gear','list="dl-mg"'):`<div class="mts">${(mountsOf(c).length?mountsOf(c):['']).map((mv,mi,arr)=>`<div class="mr"><input class="in" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-k="mounts" data-m="${mi}" value="${esc(mv)}" placeholder="${mi?'Extra mount':'Mount'}" aria-label="Mount ${mi+1}" list="dl-mount">${mi?`<button class="x" data-a="rmmount" data-s="${esc(st.id)}" data-i="${esc(c.id)}" data-m="${mi}" aria-label="Mount verwijderen">×</button>`:''}${mi===arr.length-1?`<button class="x madd" data-a="addmount" data-s="${esc(st.id)}" data-i="${esc(c.id)}" aria-label="Extra mount toevoegen" title="Extra mount toevoegen">+</button>`:''}</div>`).join('')}</div>`}</div>`})()}<button class="x" data-a="rmcam" data-s="${esc(st.id)}" data-i="${esc(c.id)}" aria-label="Camera verwijderen">×</button></div><div class="row cam2">${C(c,'bijz','Bijzonderheden')}<span class="pw" data-pw="${esc(c.id)}"></span></div></div></div>`).join('')}
       </div>
       ${st.cams.length?'':'<p class="auto" style="margin:0 0 6px">Nog geen camerastandpunten op deze stage.</p>'}<button class="add" data-a="addcam" data-s="${esc(st.id)}">+ Camerastandpunt op ${esc(stName(j,st))}</button>
     </div>`}).join('')+(curStages(j).length?'<button class="btn" style="margin-top:4px" data-a="addstage">+ Stage aanmaken</button>':'<button class="btn p" data-a="addstage">+ Stage aanmaken</button>')}
@@ -737,7 +741,7 @@ function refresh(){
 
 /* acties */
 function select(id){if(id!==sel){curDay=0;editMode=false}sel=id;renderList();renderDet();if(narrow.matches)scrollTo(0,0)}
-function newJob(kind){if(view!=='klussen')location.hash='#klussen';const id=uid();jobs[id]=blank();if(typeof kind==='string')jobs[id].kind=kind;filt='all';syncTabs();q='';$('#q').value='';save(id,true);select(id);editMode=true;renderDet();const t=det.querySelector('.ttl');if(t){t.focus();t.select()}}
+function newJob(kind){if(view!=='klussen')location.hash='#klussen';const id=uid();jobs[id]=blank();if(typeof kind==='string')jobs[id].kind=kind;ensureStage(jobs[id]);filt='all';syncTabs();q='';$('#q').value='';save(id,true);select(id);editMode=true;renderDet();const t=det.querySelector('.ttl');if(t){t.focus();t.select()}}
 function showText(txt){
   const o=document.createElement('div');o.className='ov';
   o.innerHTML='<div class="card"><h2 style="margin-bottom:10px">Briefing</h2><p style="margin-top:0;color:var(--mute)">Kopiëren lukte niet automatisch. Selecteer de tekst en kopieer hem zelf.</p><textarea class="in" readonly></textarea><div class="ga"><button class="btn p">Sluiten</button></div></div>';
@@ -963,8 +967,8 @@ det.addEventListener('click',async e=>{
   if(a==='dup'){const id=uid(),c=JSON.parse(JSON.stringify(j));c.packed={};c.naam=j.naam+' (kopie)';c.status='optie';c.datum='';c.einddatum='';jobs[id]=c;save(id,true);filt='all';syncTabs();select(id);return}
   if(a==='del'){if(b.dataset.c){clearTimeout(delT);const id=sel;jobs[id].deleted=Date.now();editMode=false;sel=null;save(id,true);renderList();renderDet();if(!narrow.matches)autoSel();toast('Klus verwijderd. Terugzetten kan via het tabblad Verwijderd.',id)}else{b.dataset.c=1;b.textContent='Zeker weten?';delT=setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='Verwijder'}},4000)}return}
   if(a==='add'){const L=b.dataset.l,id=uid();const n={team:{id,naam:'',functie:'',tijd:j.aanwezig||'',tel:''},gearlist:{id,tekst:'',aantal:'1',ok:false},plan:{id,tijd:'',wat:''},links:{id,label:'',url:''},faciliteiten:{id,tekst:'',aantal:'1'}}[L];j[L].push(n);save(sel);renderList();renderDet();const f=det.querySelector(`[data-l="${L}"][data-i="${id}"]`);f&&f.focus();return}
-  if(a==='addstage'){const id=uid(),L=curStages(j);L.push({id,naam:'Stage '+(L.length+1),cams:[]});save(sel);renderDet();const f=det.querySelector(`.sn[data-s="${id}"]`);if(f){f.focus();f.select()}return}
-  if(a==='addcam'){const st=findSt(j,b.dataset.s);if(!st)return;const id=uid();st.cams.push({id,positie:'',camera:'',lens:'',aansluiting:'',type:'statisch',operator:''});save(sel);renderList();renderDet();const f=det.querySelector(`[data-s="${st.id}"][data-i="${id}"][data-k="positie"]`);f&&f.focus();return}
+  if(a==='addstage'){const id=uid(),L=curStages(j);L.push({id,naam:'',cams:[newCamObj()]});save(sel);renderDet();const f=det.querySelector(`.sn[data-s="${id}"]`);if(f){f.focus();f.select()}return}
+  if(a==='addcam'){const st=findSt(j,b.dataset.s);if(!st)return;const nc=newCamObj(),id=nc.id;st.cams.push(nc);save(sel);renderList();renderDet();const f=det.querySelector(`[data-s="${st.id}"][data-i="${id}"][data-k="possel"]`);f&&f.focus();return}
   if(a==='restore'){delete j.deleted;save(sel,true);filt='all';syncTabs();renderList();renderDet();toast('Klus teruggezet.');return}
   if(a==='purge'){if(!b.dataset.c){b.dataset.c=1;b.textContent='Zeker? Dit kan niet ongedaan worden';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='Definitief verwijderen'}},4000);return}const id=sel;delete jobs[id];sel=null;save(id,true);renderList();renderDet();return}
   if(a==='resetpk'){if(!b.dataset.c){b.dataset.c=1;b.textContent='Zeker? Klik nog een keer';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='Reset vinkjes'}},4000);return}j.packed={};save(sel);renderList();renderDet();return}
@@ -991,9 +995,10 @@ det.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.m
 det.addEventListener('input',e=>{
   const el=e.target,j=jobs[sel];if(!j||el.classList.contains('gnew'))return;
   const v=el.type==='checkbox'?el.checked:el.value;
-  if(el.dataset.f==='kind'){j.kind=v;save(sel);renderList();renderDet();const k2=det.querySelector(v==='anders'?'.kname':'[data-f=kind]');k2&&k2.focus();return}
+  if(el.dataset.f==='kind'){j.kind=v;ensureStage(j);save(sel);renderList();renderDet();const k2=det.querySelector(v==='anders'?'.kname':'[data-f=kind]');k2&&k2.focus();return}
   if(el.dataset.f)j[el.dataset.f]=v;
-  else if(el.dataset.s){const st=findSt(j,el.dataset.s);if(!st)return;if(el.dataset.i){const c=st.cams.find(x=>x.id===el.dataset.i);if(!c)return;if(el.dataset.k==='camsel'){if(v==='anders'){c.camOther=true;if(['FX3','FX6'].includes(c.camera))c.camera=''}else{c.camOther=false;c.camera=v}save(sel);renderList();renderDet();const f=v==='anders'&&det.querySelector(`[data-i="${c.id}"][data-k="camera"]`);(f||det.querySelector(`[data-i="${c.id}"][data-k="camsel"]`)).focus();return}
+  else if(el.dataset.s){const st=findSt(j,el.dataset.s);if(!st)return;if(el.dataset.i){const c=st.cams.find(x=>x.id===el.dataset.i);if(!c)return;if(el.dataset.k==='possel'){const oldDef=posLens(c.positie);if(v==='anders'){c.posOther=true;if(posLens(c.positie))c.positie=''}else{c.posOther=false;c.positie=v;const nd=posLens(v);if(nd&&(!c.lens||c.lens===oldDef))c.lens=nd}save(sel);renderList();renderDet();const f=v==='anders'&&det.querySelector(`[data-i="${c.id}"][data-k="positie"]`);(f||det.querySelector(`[data-i="${c.id}"][data-k="possel"]`)).focus();return}
+  if(el.dataset.k==='camsel'){if(v==='anders'){c.camOther=true;if(['FX3','FX6'].includes(c.camera))c.camera=''}else{c.camOther=false;c.camera=v}save(sel);renderList();renderDet();const f=v==='anders'&&det.querySelector(`[data-i="${c.id}"][data-k="camera"]`);(f||det.querySelector(`[data-i="${c.id}"][data-k="camsel"]`)).focus();return}
   if(el.dataset.m!=null){const a=mountsOf(c).slice();while(a.length<=+el.dataset.m)a.push('');a[+el.dataset.m]=v;setMounts(c,a)}else c[el.dataset.k]=v;if(el.tagName==='SELECT'){el.className='in con-'+(v||'').split(' ')[0].toLowerCase();if(el.dataset.k==='aansluiting'){save(sel);renderDet();const f=v==='Bekabeld'&&det.querySelector(`[data-i="${c.id}"][data-k="sdi"]`);(f||det.querySelector(`[data-i="${c.id}"][data-k="aansluiting"]`)).focus();return}}}else{st[el.dataset.k]=v;if(el.dataset.k==='naam'){const h=det.querySelector(`[data-gh="${st.id}"]`);if(h)h.textContent=v||'Naamloze stage'}const ab=el.closest('.stg').querySelector('[data-a=addcam]');if(ab)ab.textContent='+ Camera op '+stName(j,st)}}
   else if(el.dataset.ans){j.ans=j.ans||{};j.ans[el.dataset.ans]=v}
   else if(el.dataset.dp){j.dayPlan=j.dayPlan||{};j.dayPlan[el.dataset.dp]=j.dayPlan[el.dataset.dp]||{};j.dayPlan[el.dataset.dp][el.dataset.k]=v}
