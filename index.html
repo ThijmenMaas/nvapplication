@@ -274,6 +274,7 @@ body.v-agenda .kv{display:none}body.v-home #stockbtn{display:none}
 .scrup{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.scrtxt{white-space:pre-wrap;font-size:15px;line-height:1.55;max-height:60vh;overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#ffffff05}.scrta{min-height:260px;font-size:15px;line-height:1.5}
 .mailb .pgl2{font:500 16px Roboto,sans-serif;text-transform:none;color:#555}.mailb li.hasp::after{content:'';display:block;clear:both}.mailb .lpw{float:right;margin-left:16px;color:#be1823;white-space:nowrap}.mailb .ctab{margin:0 0 14px}.mailb .ctab td{padding:8px;border-bottom:1px solid #e4e4e4;color:#1b1b1b;font-size:15px}.mailb .ctab .cst{text-align:right;white-space:nowrap}.mailb .ctab td.cst b{color:#be1823}.mailb .ctab tfoot td{font-weight:700;border-bottom:0}
 .sw{display:flex;align-items:center;gap:8px;flex:none;cursor:pointer;font-weight:600}.sw input{width:22px;height:22px;accent-color:var(--rec)}
+.ssync{margin:4px 0 8px;padding:8px 12px;border-radius:8px;background:#4fbf8022;color:#9fe0bd;font-size:14px}.ssync.bad{background:#be182833;color:#ffb3b8}#setbtn.serr{position:relative}#setbtn.serr::after{content:'';position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--rec);border:2px solid var(--bg)}
 .lgh{display:flex;align-items:baseline;gap:8px;margin:14px 2px 6px}.lgh:first-child{margin-top:2px}.lgh h3{margin:0;font:900 15px Roboto,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--rec2)}.lgh span{color:var(--mute);font-size:13px}.lback{margin-left:auto;border:0;background:transparent;color:var(--grey);font-weight:600;cursor:pointer}.tico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claude-radius:10px;--claude-height:44px;--claude-font-family:Roboto,sans-serif}
 .lbl{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute)}
@@ -410,7 +411,7 @@ claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claud
 <div class="lob" id="lob"></div>
 </div>
 <div class="ov" id="vo" hidden role="dialog" aria-label="Voorraad"><div class="card vo"><h2 style="margin-bottom:6px">Voorraad</h2><p class="auto">Optioneel. Vul in hoeveel je van iets hebt, precies met de naam zoals op de paklijst. Heb je voor een klus meer nodig dan je hebt, dan zie je in de paklijst een waarschuwing.</p><div class="rows" id="stl"></div><div class="ga"><button class="add" style="margin:0" data-v="add">+ Item</button><span class="sp" style="flex:1"></span><button class="btn p" data-v="close">Klaar</button></div></div></div>
-<div class="ov" id="setov" hidden role="dialog" aria-modal="true" aria-labelledby="set-h"><div class="card"><h2 id="set-h" style="margin-bottom:6px">Gegevens</h2><p class="auto" id="set-where"></p>
+<div class="ov" id="setov" hidden role="dialog" aria-modal="true" aria-labelledby="set-h"><div class="card"><h2 id="set-h" style="margin-bottom:6px">Gegevens</h2><p class="auto" id="set-where"></p><p class="ssync" id="set-sync" hidden role="status"></p>
 <div class="setr"><div><b>Back-up downloaden</b><span>Alle klussen, to-do's, contacten, voorraad en categorieën in één bestand.</span></div><button class="btn" data-s="exp">Downloaden</button></div>
 <div class="setr"><div><b>Back-up terugzetten</b><span>Voegt de gegevens uit een back-up toe. Klussen en taken met hetzelfde nummer worden overschreven.</span></div><label class="btn" for="impf">Kies bestand…</label><input type="file" id="impf" accept=".json,application/json" hidden></div>
 <div class="setr"><div><b>Mail met opmaak via Opdrachten</b><span>Apple Mail opent de klantbriefing direct met de volledige opmaak. Hiervoor maak je eenmalig de opdracht “NV Mail” aan in de app Opdrachten (zie README).</span></div><label class="sw"><input type="checkbox" id="mailsc"><span>Aan</span></label></div>
@@ -1329,6 +1330,14 @@ addEventListener('hashchange',route);
 /* laden */
 function useLocal(){mode='local';loaded=true;try{stockItems=JSON.parse(localStorage.getItem(LS+'-voorraad')||'[]')}catch(e){stockItems=[]}const l=lsLoad();for(const k in l)jobs[k]=norm(l[k]);tSave.local();cSave.local();try{cats=JSON.parse(localStorage.getItem(LS+'-todocats')||'[]')}catch(e){cats=[]}renderList();renderDet();autoSel();renderTodo();renderContacts()}
 /* ---------- Firebase-backend (alleen buiten Claude, als firebase-config.js is ingevuld) ---------- */
+const SY={pend:0,err:'',ok:false,t:0};
+function trk(pr){if(!SY.pend)SY.t=Date.now();SY.pend++;paintSync();const tm=setTimeout(paintSync,8000);return pr.then(v=>{SY.pend--;SY.err='';clearTimeout(tm);paintSync();return v},e=>{SY.pend--;clearTimeout(tm);noteErr(e);throw e})}
+function syncOk(){if(!SY.ok||SY.err==='unavailable'){SY.ok=true;if(SY.err==='unavailable')SY.err='';paintSync()}}
+function noteErr(e){const c=(e&&e.code)||(e&&e.message)||String(e);SY.err=c.replace(/^firestore\//,'');paintSync();if(!noteErr.shown){noteErr.shown=1;toast('De database weigert of is niet bereikbaar ('+SY.err+'). Wijzigingen staan nu alleen op dit apparaat. Zie Gegevens (download-icoon).')}}
+function syncText(){if(!(db&&db.fb))return '';if(SY.err)return {bad:true,t:SY.err==='permission-denied'?'Opslaan wordt geweigerd (permission-denied). Staat het e-mailadres '+(db.email||'')+' in de Firestore-regels, en staat App Check voor Firestore niet op Enforce?':SY.err==='unavailable'?'Geen verbinding met de database. Wijzigingen worden bewaard en verstuurd zodra er weer verbinding is.':'Fout van de database: '+SY.err};
+  if(SY.pend>0)return {bad:true,t:SY.pend+(SY.pend===1?' wijziging wacht':' wijzigingen wachten')+' op de database…'};return SY.ok?{bad:false,t:'Gesynchroniseerd met de database.'}:{bad:false,t:'Verbinden met de database…'}}
+function paintSync(){const st=syncText();$('#setbtn').classList.toggle('serr',!!(st&&st.bad&&(SY.err||SY.pend>0&&Date.now()-SY.t>8000)));const el=$('#set-sync');if(el){el.hidden=!st;if(st){el.textContent=st.t;el.classList.toggle('bad',st.bad)}}}
+setInterval(()=>{if(SY.pend>0)paintSync()},4000);
 let fbAuth=null,fbMods=null,fbGen=null,aiReadyRes;const aiReady=new Promise(r=>aiReadyRes=r);
 async function loadFb(){if(window.__nvFbMods)return window.__nvFbMods;let last;
   for(const V of ['12.12.1','10.12.2']){const B='https://www.gstatic.com/firebasejs/'+V+'/';
@@ -1348,9 +1357,9 @@ async function fbConnect(cfg){
   const nm=cfg.users&&cfg.users[(user.email||'').toLowerCase()];if(nm&&PEOPLE.includes(nm)&&me!==nm)setMe(nm);
   const enc=o=>({j:JSON.stringify(o),t:Date.now(),by:user.email||''}),dec=d=>{const x=d.data();return x&&typeof x.j==='string'?JSON.parse(x.j):x};
   return {fb:true,email:user.email,
-    doc:path=>{const r=F.doc(fs,path);return {set:o=>F.setDoc(r,enc(o)),delete:()=>F.deleteDoc(r),
-      onSnapshot:(cb,err)=>F.onSnapshot(r,sn=>cb({exists:sn.exists(),data:()=>dec(sn)}),err)}},
-    collection:c=>({onSnapshot:(cb,err)=>F.onSnapshot(F.collection(fs,c),sn=>cb({docs:sn.docs.map(d=>({id:d.id,data:()=>dec(d)})),metadata:sn.metadata}),err)})};
+    doc:path=>{const r=F.doc(fs,path);return {set:o=>trk(F.setDoc(r,enc(o))),delete:()=>trk(F.deleteDoc(r)),
+      onSnapshot:(cb,err)=>F.onSnapshot(r,sn=>{syncOk();cb({exists:sn.exists(),data:()=>dec(sn)})},e=>{noteErr(e);err&&err(e)})}},
+    collection:c=>({onSnapshot:(cb,err)=>F.onSnapshot(F.collection(fs,c),{includeMetadataChanges:true},sn=>{if(!sn.metadata.fromCache)syncOk();cb({docs:sn.docs.map(d=>({id:d.id,data:()=>dec(d)})),metadata:sn.metadata})},e=>{noteErr(e);err&&err(e)})})};
 }
 $('#lgform').addEventListener('submit',async e=>{e.preventDefault();const er=$('#lg-err'),go=$('#lg-go');er.textContent='';go.disabled=true;go.textContent='Bezig…';
   const keep=$('#lg-keep').checked;try{localStorage.setItem(LS+'-keep',keep?'1':'0')}catch(e){}
@@ -1361,7 +1370,7 @@ $('#lgform').addEventListener('submit',async e=>{e.preventDefault();const er=$('
 /* ---------- Back-up ---------- */
 const setMsg=t=>{$('#set-msg').textContent=t};
 $('#setbtn').onclick=()=>{$('#mailsc').checked=mailSC();$('#set-where').textContent=mode==='db'?(db&&db.fb?'Je gegevens staan in je eigen online database en zijn gedeeld met iedereen die kan inloggen.':'Je gegevens staan in de opslag van deze planner in Claude en zijn gedeeld met wie de planner kan openen.'):'Je gegevens staan alleen in deze browser op dit apparaat. Maak regelmatig een back-up.';
-  $('#set-out').hidden=!(db&&db.fb);if(db&&db.fb)$('#set-who').textContent=db.email||'';setMsg('');$('#setov').hidden=false;$('#setov [data-s=close]').focus()};
+  $('#set-out').hidden=!(db&&db.fb);paintSync();if(db&&db.fb)$('#set-who').textContent=db.email||'';setMsg('');$('#setov').hidden=false;$('#setov [data-s=close]').focus()};
 $('#setov').addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b){if(e.target===$('#setov'))$('#setov').hidden=true;return}const v=b.dataset.s;
   if(v==='close'){$('#setov').hidden=true;$('#setbtn').focus();return}
   if(v==='out'){try{await fbMods.signOut(fbAuth)}catch(err){}location.reload();return}
