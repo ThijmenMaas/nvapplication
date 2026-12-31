@@ -1254,12 +1254,12 @@ $('#tdlist').addEventListener('click',e=>{const b=e.target.closest('[data-ta]');
   if(b.dataset.ta==='rm'){const keep=t;delete todos[id];tOpen=null;tSave(id,true);renderTodo();toastT('Taak verwijderd.',()=>{todos[id]=keep;tSave(id,true);renderTodo()})}});
 /* slepen */
 let dg=null;
-$('#tdlist').addEventListener('pointerdown',e=>{const h=e.target.closest('.drag');if(!h)return;e.preventDefault();const r=h.closest('.ti2');try{h.setPointerCapture(e.pointerId)}catch(x){}dg={r,grp:r.parentElement,h};r.classList.add('dragging')});
-$('#tdlist').addEventListener('pointermove',e=>{if(!dg)return;const y=e.clientY,sibs=[...dg.grp.children].filter(x=>x!==dg.r);let before=null;for(const s2 of sibs){const b=s2.getBoundingClientRect();if(y<b.top+b.height/2){before=s2;break}}if(before!==dg.r.nextElementSibling||(!before&&dg.r!==dg.grp.lastElementChild)){dg.grp.insertBefore(dg.r,before)}});
+$('#tdlist').addEventListener('pointerdown',e=>{const h=e.target.closest('.drag');if(!h)return;e.preventDefault();const r=h.closest('.ti2');dg={r,grp:r.parentElement,h,id:e.pointerId};r.classList.add('dragging')});
+window.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;e.preventDefault();const y=e.clientY,sibs=[...dg.grp.children].filter(x=>x!==dg.r);let before=null;for(const s2 of sibs){const b=s2.getBoundingClientRect();if(y<b.top+b.height/2){before=s2;break}}if(before!==dg.r.nextElementSibling||(!before&&dg.r!==dg.grp.lastElementChild)){dg.grp.insertBefore(dg.r,before)}});
 function endDrag(){if(!dg)return;const ids=[...dg.grp.children].map(x=>x.dataset.tid).filter(Boolean),vals=ids.map(id=>ord(todos[id])).sort((a,b)=>a-b);
   for(let i=1;i<vals.length;i++)if(vals[i]<=vals[i-1])vals[i]=vals[i-1]+0.001;
   ids.forEach((id,i)=>{if(todos[id]&&ord(todos[id])!==vals[i]){todos[id].order=vals[i];tSave(id,true)}});dg.r.classList.remove('dragging');dg=null;renderTodo()}
-$('#tdlist').addEventListener('pointerup',endDrag);$('#tdlist').addEventListener('pointercancel',endDrag);
+window.addEventListener('pointerup',e=>{if(dg&&e.pointerId===dg.id)endDrag()});window.addEventListener('pointercancel',e=>{if(dg&&e.pointerId===dg.id)endDrag()});window.addEventListener('blur',()=>{if(dg)endDrag()});
 $('#tdlist').addEventListener('keydown',e=>{const h=e.target.closest('.drag');if(!h||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();const r=h.closest('.ti2'),grp=r.parentElement,o=e.key==='ArrowUp'?r.previousElementSibling:r.nextElementSibling;if(!o)return;dg={r,grp,h};if(e.key==='ArrowUp')grp.insertBefore(r,o);else grp.insertBefore(o,r);const id=r.dataset.tid;endDrag();const n=$(`#tdlist [data-tid="${id}"] .drag`);n&&n.focus()});
 function toastT(msg,undo){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.append(t)}t.innerHTML='';const sp=document.createElement('span');sp.textContent=msg;t.append(sp);const u=document.createElement('button');u.className='btn';u.textContent='Ongedaan maken';u.onclick=()=>{undo();t.hidden=true};t.append(u);t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,8000)}
 
