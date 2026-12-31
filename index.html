@@ -275,6 +275,10 @@ body.v-agenda .kv{display:none}body.v-home #stockbtn{display:none}
 .mailb .pgl2{font:500 16px Roboto,sans-serif;text-transform:none;color:#555}.mailb li.hasp::after{content:'';display:block;clear:both}.mailb .lpw{float:right;margin-left:16px;color:#be1823;white-space:nowrap}.mailb .ctab{margin:0 0 14px}.mailb .ctab td{padding:8px;border-bottom:1px solid #e4e4e4;color:#1b1b1b;font-size:15px}.mailb .ctab .cst{text-align:right;white-space:nowrap}.mailb .ctab td.cst b{color:#be1823}.mailb .ctab tfoot td{font-weight:700;border-bottom:0}
 .sw{display:flex;align-items:center;gap:8px;flex:none;cursor:pointer;font-weight:600}.sw input{width:22px;height:22px;accent-color:var(--rec)}
 .ssync{margin:4px 0 8px;padding:8px 12px;border-radius:8px;background:#4fbf8022;color:#9fe0bd;font-size:14px}.ssync.bad{background:#be182833;color:#ffb3b8}#setbtn.serr{position:relative}#setbtn.serr::after{content:'';position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--rec);border:2px solid var(--bg)}
+.ny{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#16263a 0%,#0a131d 70%);transition:opacity .4s}.ny.out{opacity:0}.ny canvas{position:absolute;inset:0;pointer-events:none}
+.nyt{position:relative;text-align:center;padding:24px;animation:nyin .9s cubic-bezier(.2,.9,.3,1.3) both}.nyt h1{margin:0;font:900 clamp(44px,11vw,120px)/1 Roboto,sans-serif;color:#fff;text-transform:uppercase;letter-spacing:-.01em;text-shadow:0 6px 40px #be182866}
+.nyy{margin:10px 0 0;font:900 clamp(32px,7vw,72px)/1 Roboto,sans-serif;color:var(--rec)}.nys{margin:22px 0 0;font-size:15px;color:var(--grey);letter-spacing:.04em}.nyb{margin-top:28px}
+@keyframes nyin{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.nyt{animation:none}}
 .lgh{display:flex;align-items:baseline;gap:8px;margin:14px 2px 6px}.lgh:first-child{margin-top:2px}.lgh h3{margin:0;font:900 15px Roboto,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--rec2)}.lgh span{color:var(--mute);font-size:13px}.lback{margin-left:auto;border:0;background:transparent;color:var(--grey);font-weight:600;cursor:pointer}.tico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claude-radius:10px;--claude-height:44px;--claude-font-family:Roboto,sans-serif}
 .lbl{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute)}
@@ -418,6 +422,7 @@ claude-share{--claude-color:var(--grey);--claude-background:var(--panel);--claud
 <div class="setr" id="set-out" hidden><div><b>Ingelogd</b><span id="set-who"></span></div><button class="btn" data-s="out">Uitloggen</button></div>
 <p class="auto" id="set-msg" role="status" style="min-height:1.4em"></p><div class="ga"><span class="sp" style="flex:1"></span><button class="btn p" data-s="close">Klaar</button></div></div></div>
 <div class="ov lgov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lg-h"><form class="card lgc" id="lgform"><img src="logo.png" alt="" class="lglogo"><h2 id="lg-h">Inloggen</h2><label class="f">E-mail<input class="in" id="lg-mail" type="email" autocomplete="username" required></label><label class="f">Wachtwoord<input class="in" id="lg-pw" type="password" autocomplete="current-password" required></label><label class="lgkeep"><input type="checkbox" id="lg-keep" checked> Ingelogd blijven op dit apparaat</label><p class="lgerr" id="lg-err" role="alert"></p><button class="btn p" type="submit" id="lg-go">Inloggen</button></form></div>
+<div class="ny" id="ny" hidden role="dialog" aria-modal="true" aria-label="Gelukkig nieuwjaar"><canvas id="nycv" aria-hidden="true"></canvas><div class="nyt"><h1>Gelukkig nieuwjaar!</h1><p class="nyy" id="nyy"></p><p class="nys">xxx Thijmen</p><button class="btn nyb" type="button" id="nyb">Aan de slag</button></div></div>
 <datalist id="dl-stock"></datalist>
 <datalist id="dl-crew"></datalist>
 <div class="bv" id="bv" hidden role="dialog" aria-label="Briefing">
@@ -1390,6 +1395,19 @@ $('#impf').addEventListener('change',async e=>{const f=e.target.files&&e.target.
   if(Array.isArray(d.todocats)&&d.todocats.length){cats=d.todocats;saveCats()}
   renderList();renderDet();renderTodo();renderContacts();if(view==='home')renderHome();setMsg('Teruggezet: '+nj+' klussen, '+nt+' to-do\'s en '+nc+' contacten.')});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!(window.claude&&window.claude.use)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+/* nieuwjaar-easter egg: 1 januari tussen 00:00 en 01:00 */
+(function(){const n=new Date();if(!(n.getMonth()===0&&n.getDate()===1&&n.getHours()===0))return;const key=LS+'-ny-'+n.getFullYear();try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}
+  const ov=$('#ny'),cv=$('#nycv'),ctx=cv.getContext('2d');$('#nyy').textContent=n.getFullYear();ov.hidden=false;$('#nyb').focus();
+  const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,C=['#be1823','#ffffff','#bdbdbd','#f2b33d','#e8eef7','#ff5a67'];let W,H,P=[],raf,t0=performance.now();
+  const size=()=>{const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0)};size();addEventListener('resize',size);
+  const add=(k,x,y)=>{for(let i=0;i<k;i++){const a=Math.random()*Math.PI*2,v=4+Math.random()*9;P.push({x:x??Math.random()*W,y:y??-20,vx:x!=null?Math.cos(a)*v:(Math.random()-.5)*2,vy:x!=null?Math.sin(a)*v-6:2+Math.random()*3,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,w:6+Math.random()*7,h:4+Math.random()*6,c:C[i%C.length],o:1})}};
+  add(rm?60:220,W/2,H*.45);if(!rm){add(120,W*.2,H*.6);add(120,W*.8,H*.6)}
+  const step=t=>{ctx.clearRect(0,0,W,H);const el=t-t0;if(!rm&&el<6000&&Math.random()<.5)add(4);
+    P.forEach(p=>{p.vy+=.18;p.vx*=.99;p.vy*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(el>7000)p.o-=.01;ctx.save();ctx.globalAlpha=Math.max(p.o,0);ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2)));ctx.restore()});
+    P=P.filter(p=>p.y<H+40&&p.o>0);if(P.length||el<7000)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);
+  const close=()=>{cancelAnimationFrame(raf);ov.classList.add('out');setTimeout(()=>{ov.hidden=true;ov.classList.remove('out')},400)};
+  $('#nyb').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov||e.target===cv)close()});addEventListener('keydown',function k(e){if(e.key==='Escape'&&!ov.hidden){close();removeEventListener('keydown',k)}});
+})();
 const slow=setTimeout(()=>{if(!loaded)list.innerHTML='<div class="empty">De opslag reageert nog niet. Even geduld…</div>'},10000);
 (async()=>{
   try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
